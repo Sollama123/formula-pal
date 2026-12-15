@@ -68,6 +68,43 @@
   }
   summary{cursor:pointer; font-weight:600}
   details p{margin:10px 0 2px; color:#c6cce8}
+  /* figure mockups */
+  .figure{margin:14px 0 4px; border:1px solid var(--line); border-radius:12px; background:#0a0d19; overflow:hidden}
+  .figure .bar{display:flex; align-items:center; gap:7px; padding:9px 11px; background:#12162a; border-bottom:1px solid var(--line)}
+  .dot{width:8px;height:8px;border-radius:50%;background:#2c3357; flex:0 0 auto}
+  .addr{flex:1; min-width:0; height:24px; border-radius:6px; background:#0a0d19; border:1px solid var(--line);
+    display:flex; align-items:center; padding:0 9px; font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden}
+  .tools{display:flex; gap:6px; align-items:center; flex:0 0 auto}
+  .ico{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:#1b2140;font-size:12px;color:#c9d1f5}
+  .ico.on{background:rgba(124,140,255,.22); box-shadow:inset 0 0 0 1px var(--accent); color:#fff}
+  .fxh{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 14px; background:#12162a}
+  .fxh .t{font-weight:650; font-size:14px}
+  .fxh .l{display:flex; align-items:center; gap:8px; font-size:12.5px; color:#cdd3ee}
+  .toggle{width:34px;height:19px;border-radius:999px;background:var(--accent); position:relative; flex:0 0 auto;
+    box-shadow:0 0 0 3px rgba(124,140,255,.18)}
+  .toggle::after{content:""; position:absolute; right:2px; top:2px; width:15px;height:15px;border-radius:50%;background:#fff}
+  .row{display:flex; align-items:center; gap:8px; padding:12px; flex-wrap:wrap}
+  .fbtn{border:1px solid var(--line); border-radius:8px; padding:7px 12px; font-size:12.5px; color:#dfe4ff; background:#171c30}
+  .fbtn.hi{border-color:var(--accent); background:rgba(124,140,255,.18); color:#fff; font-weight:600}
+  .menu{background:#0e1222; padding:6px}
+  .menu-row{display:flex; align-items:center; gap:9px; padding:8px 9px; border-radius:8px; font-size:13px; color:#dfe4ff}
+  .menu-row.on{background:#1a2040}
+  .menu-row .sp{margin-left:auto; font-size:11.5px; color:var(--accent)}
+  .menu-row.dim{color:#8f97b8}
+  .cap{padding:10px 13px; font-size:12.5px; color:var(--muted); border-top:1px solid rgba(255,255,255,.06); background:rgba(255,255,255,.015)}
+  .cap b{color:#cdd3ee}
+  .popwrap{display:flex; gap:16px; align-items:flex-start; padding:14px}
+  .popup{width:206px; flex:0 0 206px; border:1px solid var(--line); border-radius:12px; background:#141a2e; overflow:hidden; box-shadow:0 14px 34px rgba(0,0,0,.4)}
+  .popup .ph{display:flex; align-items:center; justify-content:space-between; padding:9px 11px; border-bottom:1px solid var(--line); font-size:12.5px; font-weight:650}
+  .popup .ph .g{color:var(--muted)}
+  .popup .pb{padding:11px; display:grid; gap:8px}
+  .pp-note{font-size:11.5px; color:#ffb4a8; line-height:1.45; border:1px solid rgba(255,120,100,.35); background:rgba(255,120,100,.08); border-radius:7px; padding:7px 8px}
+  .pp-btn{font-size:11.5px; text-align:center; padding:7px; border-radius:7px; background:linear-gradient(145deg,var(--accent),#5b6ae6); color:#fff; font-weight:600}
+  .pp-btn.g{background:transparent; border:1px solid var(--line); color:#cdd3ee; font-weight:500}
+  .popside{flex:1; min-width:0; font-size:13px; color:var(--muted)}
+  .popside ol{margin:6px 0 0; padding-left:18px}
+  .popside li{margin:5px 0}
+  @media(max-width:560px){ .popwrap{flex-direction:column} .popup{width:100%; flex:1 1 auto} }
   footer{margin-top:44px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:18px}
   .kbd{font-family:inherit}
 </style>
@@ -118,6 +155,13 @@
       <div>
         <h2>Turn on Developer mode</h2>
         <p>There's a toggle in the <strong>top-right corner</strong> of that page. Switch it on. Three new buttons appear — one of them is <strong>Load unpacked</strong>.</p>
+        <div class="figure">
+          <div class="fxh">
+            <span class="t">Extensions</span>
+            <span class="l">Developer mode <span class="toggle"></span></span>
+          </div>
+          <div class="cap">The toggle sits at the top-right, on the same line as the page title.</div>
+        </div>
       </div>
     </div>
 
@@ -126,6 +170,14 @@
       <div>
         <h2>Click “Load unpacked”</h2>
         <p>Select the folder from step 1 — the one containing <code>manifest.json</code>.</p>
+        <div class="figure">
+          <div class="row">
+            <span class="fbtn hi">Load unpacked</span>
+            <span class="fbtn">Pack extension</span>
+            <span class="fbtn">Update</span>
+          </div>
+          <div class="cap">These three buttons only appear once Developer mode is on.</div>
+        </div>
         <div class="note">A card called <strong>Formula Pal</strong> appears. If you picked the folder <em>above</em> it, you'll get an error saying the manifest is missing — just pick the inner folder instead.</div>
       </div>
     </div>
@@ -134,7 +186,22 @@
       <div class="num">5</div>
       <div>
         <h2>Pin it to the toolbar</h2>
-        <p>Click the <strong>puzzle-piece</strong> icon next to the address bar and click the pin next to <strong>Formula Pal</strong>. The icon now stays visible.</p>
+        <p>Click the <strong>puzzle-piece</strong> icon next to the address bar. A list of your extensions drops down — click the <strong>pin</strong> next to <strong>Formula Pal</strong>. The icon now stays visible.</p>
+        <div class="figure">
+          <div class="bar">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="addr">your school's math portal</span>
+            <span class="tools">
+              <span class="ico on">🧩</span>
+              <span class="ico">∑</span>
+            </span>
+          </div>
+          <div class="menu">
+            <div class="menu-row on"><span class="ico">∑</span> Formula Pal <span class="sp">📌 Pinned</span></div>
+            <div class="menu-row dim"><span class="ico">▦</span> Some other extension</div>
+          </div>
+          <div class="cap">The <b>∑</b> icon is Formula Pal. Pinned, it sits right of the address bar.</div>
+        </div>
       </div>
     </div>
 
@@ -143,7 +210,28 @@
       <div>
         <h2>Add your OpenRouter API key</h2>
         <p>Get a free key at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a> → <strong>Create key</strong> → copy it (it starts with <code>sk-or-…</code>). Add a few dollars of credit — that lasts a long time.</p>
-        <p>Then click the <strong>Formula Pal</strong> icon → the ⚙ <strong>gear</strong> → paste the key → <strong>Test key</strong> (you should see “Works ✓”) → <strong>Save settings</strong>.</p>
+        <p>Then click the <strong>Formula Pal</strong> icon in the toolbar, open the ⚙ <strong>gear</strong>, paste the key, and press <strong>Test key</strong> — you should see “Works ✓”. Then <strong>Save settings</strong>.</p>
+        <div class="figure">
+          <div class="popwrap">
+            <div class="popup">
+              <div class="ph">Formula Pal <span class="g">⚙</span></div>
+              <div class="pb">
+                <div class="pp-note">No API key set.<br>Add your OpenRouter key →</div>
+                <div class="pp-btn">✨ Solve whole homework</div>
+                <div class="pp-btn g">Solve this item</div>
+              </div>
+            </div>
+            <div class="popside">
+              In Settings:
+              <ol>
+                <li>Paste the key into <b>1 · Your OpenRouter API key</b></li>
+                <li><b>Test key</b> → wait for “Works ✓”</li>
+                <li>Scroll down → <b>Save settings</b></li>
+              </ol>
+            </div>
+          </div>
+          <div class="cap">The popup also shows the current page, model and score once everything is set up.</div>
+        </div>
       </div>
     </div>
 
