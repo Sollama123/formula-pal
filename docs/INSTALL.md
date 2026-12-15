@@ -2,16 +2,16 @@
 
 This takes about 3 minutes. You only do it once.
 
-> Prefer pictures? There's a **[visual guide](https://samckaplan.github.io/formula-pal/)** that shows each step. It's the same content as this page.
+> Prefer pictures? There's a **[visual guide](https://sollama123.github.io/formula-pal/)** that shows each step. It's the same content as this page.
 
 ## 1. Download the code
 
-Go to the **[latest release](https://github.com/samckaplan/formula-pal/releases/latest)** and download **`formula-pal-<version>.zip`**, then unzip it somewhere you'll remember (e.g. your Desktop).
+Go to the **[latest release](https://github.com/Sollama123/formula-pal/releases/latest)** and download **`formula-pal-<version>.zip`**, then unzip it somewhere you'll remember (e.g. your Desktop).
 
 If you use git instead:
 
 ```bash
-git clone https://github.com/samckaplan/formula-pal.git
+git clone https://github.com/Sollama123/formula-pal.git
 ```
 
 Either way you want the folder that contains a file called `manifest.json`. (In the zip that's the unzipped folder itself; from git it's the **`extension/`** folder inside the project.)

@@ -88,7 +88,7 @@
       headers: {
         "Content-Type": "application/json",
         "Authorization": "Bearer " + settings.apiKey,
-        "HTTP-Referer": "https://github.com/samckaplan/formula-pal",
+        "HTTP-Referer": "https://github.com/Sollama123/formula-pal",
         "X-Title": "Formula Pal"
       },
       body: JSON.stringify(body)

@@ -10,7 +10,7 @@ It reads each homework item, solves it with a large language model, types the an
 
 ## ⬇️ Download & install
 
-**→ [Download the latest release](https://github.com/samckaplan/formula-pal/releases/latest)** · **→ [Step-by-step guide with pictures](https://samckaplan.github.io/formula-pal/)**
+**→ [Download the latest release](https://github.com/Sollama123/formula-pal/releases/latest)** · **→ [Step-by-step guide with pictures](https://sollama123.github.io/formula-pal/)**
 
 Takes about 3 minutes, once:
 
@@ -19,7 +19,7 @@ Takes about 3 minutes, once:
 3. Click **Load unpacked** and select the folder you unzipped — the one containing `manifest.json`.
 4. Pin **Formula Pal** to the toolbar, open it, and paste an [OpenRouter API key](https://openrouter.ai/keys) in Settings (`Test key` → `Save`).
 
-Full walkthrough: **[visual guide](https://samckaplan.github.io/formula-pal/)** · [`docs/INSTALL.md`](docs/INSTALL.md) · Common questions: [`docs/FAQ.md`](docs/FAQ.md)
+Full walkthrough: **[visual guide](https://sollama123.github.io/formula-pal/)** · [`docs/INSTALL.md`](docs/INSTALL.md) · Common questions: [`docs/FAQ.md`](docs/FAQ.md)
 
 ---
 
@@ -81,7 +81,7 @@ The extension does **not** move your mouse, warp the cursor, or synthesize OS in
 
 ## Install (load unpacked)
 
-1. Download and unzip **`formula-pal-<version>.zip`** from the [latest release](https://github.com/samckaplan/formula-pal/releases/latest).
+1. Download and unzip **`formula-pal-<version>.zip`** from the [latest release](https://github.com/Sollama123/formula-pal/releases/latest).
 2. Open `chrome://extensions` and turn on **Developer mode** (top-right).
 3. Click **Load unpacked** and select the unzipped folder (the one containing `manifest.json`).
 4. Pin the extension to the toolbar.
