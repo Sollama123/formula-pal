@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Formula Pal — Privacy Policy</title>
+<meta name="description" content="Privacy policy for the Formula Pal browser extension." />
+<meta name="theme-color" content="#0f1220" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c8cff'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='white' font-family='-apple-system,Segoe UI,sans-serif'%3E%26%238721%3B%3C/text%3E%3C/svg%3E" />
+<style>
+  :root{--bg:#0f1220;--ink:#eef1ff;--muted:#a7aecb;--accent:#7c8cff;--line:#2a3050}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 500px at 80% -10%,#232a4d 0%,var(--bg) 60%);color:var(--ink);
+    font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+  .wrap{max-width:720px;margin:0 auto;padding:44px 20px 80px}
+  .logo{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent),#4d5bd8);
+    font-size:26px;box-shadow:0 10px 30px rgba(124,140,255,.35);margin-bottom:16px}
+  h1{font-size:clamp(26px,5.5vw,36px);line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0 0 26px;font-size:15px}
+  h2{font-size:18px;margin:30px 0 8px}
+  p,li{color:#cdd3ee}
+  ul{padding-left:22px}
+  li{margin:5px 0}
+  .card{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:12px;padding:14px 16px;margin:18px 0}
+  code{background:#0c0f1d;border:1px solid var(--line);border-radius:7px;padding:2px 7px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px}
+  a{color:#aab6ff}
+  footer{margin-top:36px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">∑</div>
+  <h1>Privacy Policy — Formula Pal</h1>
+  <p class="sub">Last updated: 15 December 2026 · Applies to the Formula Pal browser extension and this website.</p>
+
+  <div class="card">
+    <strong>The short version:</strong> Formula Pal has no server and no account. It runs entirely in your browser.
+    The only thing it ever sends anywhere is the text of the math problem you ask it to solve, and it sends that
+    straight to the AI provider <em>you</em> configured, using <em>your own</em> API key. Nothing is sent to the developer.
+  </div>
+
+  <h2>What Formula Pal stores</h2>
+  <ul>
+    <li><strong>Your OpenRouter API key</strong> — saved in your browser's extension storage (Chrome's <code>chrome.storage.local</code>). It never leaves your device except as the authorization header on requests to OpenRouter, the provider you chose.</li>
+    <li><strong>Your settings</strong> — the model you picked, your typing-mode preference, and similar options. Also local to your browser.</li>
+  </ul>
+  <p>There is no Formula Pal account and no Formula Pal server. The developer cannot see your key, your settings, or your homework.</p>
+
+  <h2>What Formula Pal sends, and to whom</h2>
+  <ul>
+    <li><strong>To OpenRouter (and whichever AI model you selected):</strong> the text of the problem on the page you asked it to solve — plus a small instruction prompt and, if you enable the screenshot fallback, an image of that problem. This is necessary for the model to return an answer. OpenRouter's own privacy policy governs what happens to that data after it arrives.</li>
+    <li><strong>To the developer: nothing.</strong> No telemetry, no analytics, no error reporting, no "phone home".</li>
+  </ul>
+
+  <h2>What Formula Pal does not do</h2>
+  <ul>
+    <li>It does not read pages other than the homework site you use it on.</li>
+    <li>It does not collect, sell, or share personal information.</li>
+    <li>It does not track your browsing, and it contains no advertising or analytics code.</li>
+    <li>It does not use remote code — every line of JavaScript it runs is included in the extension package.</li>
+  </ul>
+
+  <h2>Permissions, and why each is needed</h2>
+  <ul>
+    <li><code>storage</code> — to keep your API key and preferences on your own machine.</li>
+    <li><code>tabs</code> — to find the open homework tab and read the problem that is currently on screen.</li>
+    <li><code>scripting</code> — to place the floating helper panel on the homework page.</li>
+    <li>Access to your homework site and to <code>openrouter.ai</code> — the site it reads problems from, and the AI service it sends them to.</li>
+  </ul>
+
+  <h2>Children's privacy</h2>
+  <p>Formula Pal is a study tool. It is not directed at collecting any personal information from anyone, including children,
+  because it collects none. The user supplies their own API key.</p>
+
+  <h2>Removing your data</h2>
+  <p>Uninstalling the extension, or using the browser's "Clear extension data" option, deletes the locally stored key and settings.
+  To revoke the key itself, delete it from your OpenRouter dashboard.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the "last updated" date above will change too. Continued use after an update means you accept the revised policy.</p>
+
+  <h2>Contact</h2>
+  <p>Questions or concerns: open an issue at
+  <a href="https://github.com/Sollama123/formula-pal/issues">github.com/Sollama123/formula-pal/issues</a>.</p>
+
+  <footer>
+    Formula Pal is an independent project. It is not affiliated with, endorsed by, or connected to any school or educational institution.
+  </footer>
+</div>
+</body>
+</html>
