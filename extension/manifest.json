@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Formula Pal",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "description": "A friendly AI math helper. Reads the problem on the page, solves it, and enters the answer into the math field \u2014 using your own OpenRouter API key.",
   "minimum_chrome_version": "116",
   "permissions": [

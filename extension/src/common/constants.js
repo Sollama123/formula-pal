@@ -10,7 +10,7 @@
 
   g.__FP__.constants = {
     NAME: "Formula Pal",
-    VERSION: "0.9.2",
+    VERSION: "0.9.3",
 
     OPENROUTER_URL: "https://openrouter.ai/api/v1/chat/completions",
     OPENROUTER_MODELS_URL: "https://openrouter.ai/api/v1/models",

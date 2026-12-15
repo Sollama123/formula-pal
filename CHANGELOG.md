@@ -3,6 +3,20 @@
 All notable changes to Formula Pal are recorded here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [0.9.3] — 2026-12-15
+
+**Moved to a new GitHub account.** Every link, the OpenRouter `HTTP-Referer`,
+and the published artifact now point at the project's new home. No behaviour
+change — the extension solves and grades exactly as before.
+
+### Changed
+- Repository links updated to the new account in the README, install guide,
+  package metadata, and the release notes.
+- The built extension's OpenRouter free-tier attribution header now references
+  the new repository URL.
+
 ## [0.9.2] — 2026-12-14
 
 **Fully de-branded.** The repository, the built extension, and the page-facing
