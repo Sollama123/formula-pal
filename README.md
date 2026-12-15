@@ -10,7 +10,7 @@ It reads each homework item, solves it with a large language model, types the an
 
 ## ⬇️ Download & install
 
-**→ [Download the latest release](https://github.com/samckaplan/formula-pal/releases/latest)**
+**→ [Download the latest release](https://github.com/samckaplan/formula-pal/releases/latest)** · **→ [Step-by-step guide with pictures](https://samckaplan.github.io/formula-pal/)**
 
 Takes about 3 minutes, once:
 
@@ -19,7 +19,7 @@ Takes about 3 minutes, once:
 3. Click **Load unpacked** and select the folder you unzipped — the one containing `manifest.json`.
 4. Pin **Formula Pal** to the toolbar, open it, and paste an [OpenRouter API key](https://openrouter.ai/keys) in Settings (`Test key` → `Save`).
 
-Full walkthrough: [`docs/INSTALL.md`](docs/INSTALL.md) · Common questions: [`docs/FAQ.md`](docs/FAQ.md)
+Full walkthrough: **[visual guide](https://samckaplan.github.io/formula-pal/)** · [`docs/INSTALL.md`](docs/INSTALL.md) · Common questions: [`docs/FAQ.md`](docs/FAQ.md)
 
 ---
 

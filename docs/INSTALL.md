@@ -2,6 +2,8 @@
 
 This takes about 3 minutes. You only do it once.
 
+> Prefer pictures? There's a **[visual guide](https://samckaplan.github.io/formula-pal/)** that shows each step. It's the same content as this page.
+
 ## 1. Download the code
 
 Go to the **[latest release](https://github.com/samckaplan/formula-pal/releases/latest)** and download **`formula-pal-<version>.zip`**, then unzip it somewhere you'll remember (e.g. your Desktop).
