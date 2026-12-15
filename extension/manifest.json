@@ -1,0 +1,77 @@
+{
+  "manifest_version": 3,
+  "name": "Formula Pal",
+  "version": "0.9.2",
+  "description": "A friendly AI math helper. Reads the problem on the page, solves it, and enters the answer into the math field \u2014 using your own OpenRouter API key.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://student.russianschool.com/*",
+    "https://openrouter.ai/*"
+  ],
+  "background": {
+    "service_worker": "src/background/index.js"
+  },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "Formula Pal",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_page": "src/options/options.html",
+  "commands": {
+    "solve-current": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+E",
+        "mac": "Command+Shift+E"
+      },
+      "description": "Solve the current item"
+    },
+    "solve-all": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "Solve the whole page"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://student.russianschool.com/*"
+      ],
+      "js": [
+        "src/content/mathml.js",
+        "src/content/humanize.js",
+        "src/content/site-dom.js",
+        "src/content/main-world.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://student.russianschool.com/*"
+      ],
+      "js": [
+        "src/common/constants.js",
+        "src/content/content.js",
+        "src/content/hud.js"
+      ],
+      "world": "ISOLATED",
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

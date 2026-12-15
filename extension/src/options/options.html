@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="options.css" />
+  <title>Formula Pal — Settings</title>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Formula Pal <span class="ver" id="version"></span></h1>
+    <p class="lead">An AI homework assistant for your school. It reads each item, solves it, types the answer into the math field, and grades it — using <strong>your own OpenRouter API key</strong>.</p>
+
+    <section class="card">
+      <h2>1 · Your OpenRouter API key</h2>
+      <p class="hint">Create a key at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>. It stays on this machine in Chrome's local storage — it is never sent anywhere except OpenRouter.</p>
+      <div class="field">
+        <input id="apiKey" type="password" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false" />
+        <button id="toggleKey" class="btn ghost" type="button">Show</button>
+      </div>
+      <div class="row">
+        <button id="testKey" class="btn secondary" type="button">Test key</button>
+        <span id="testResult" class="test-result"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2 · Model</h2>
+      <p class="hint">The primary model solves every problem. Cheap, strong defaults are pre-filled. Fallbacks are tried automatically if the primary errors.</p>
+      <label class="lbl">Primary model</label>
+      <input id="model" type="text" list="modelList" spellcheck="false" />
+      <datalist id="modelList"></datalist>
+      <label class="lbl">Fallback models (one per line)</label>
+      <textarea id="fallbacks" rows="3" spellcheck="false"></textarea>
+      <div class="chips">
+        <button class="chip" data-model="deepseek/deepseek-v4.1-flash" type="button">DeepSeek V4.1 Flash · ~1¢/HW</button>
+        <button class="chip" data-model="google/gemini-2.5-flash-lite" type="button">Gemini 2.5 Flash Lite</button>
+        <button class="chip" data-model="anthropic/claude-haiku-5.5" type="button">Claude Haiku 5.5</button>
+        <button class="chip" data-model="qwen/qwen3-235b-a22b-2507" type="button">Qwen3 235B</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3 · Behavior</h2>
+      <label class="lbl">Typing mode</label>
+      <p class="hint">How the answer gets entered into the math field. The value is identical in every mode — only the visible speed differs, so <strong>Fast</strong> and <strong>Human</strong> grade the same. Pick how human you want it to look.</p>
+      <div class="modegrid" id="modegrid"></div>
+      <label class="check"><input id="retryOnWrong" type="checkbox" /> Retry a wrong answer once, using a stronger fallback model</label>
+      <label class="check"><input id="useVision" type="checkbox" /> Use a vision model to read problems that the page's math markup can't express as text (screenshot fallback)</label>
+      <label class="lbl">Vision model</label>
+      <input id="visionModel" type="text" list="modelList" spellcheck="false" />
+      <label class="lbl">Pause between items (ms)</label>
+      <input id="solveDelayMs" type="number" min="0" step="100" />
+    </section>
+
+    <section class="card">
+      <h2>4 · Shortcuts &amp; panel</h2>
+      <p class="hint">No need to open this settings page or the toolbar — the panel floats in the corner of every portal page. You can also drive it from the keyboard:</p>
+      <table class="keys">
+        <tr><td><kbd data-mac="⌘" data-other="Ctrl">⌘</kbd><kbd>Shift</kbd><kbd>E</kbd></td><td>Solve the item you're looking at</td></tr>
+        <tr><td><kbd data-mac="⌘" data-other="Ctrl">⌘</kbd><kbd>Shift</kbd><kbd>Y</kbd></td><td>Solve the whole homework</td></tr>
+      </table>
+      <p class="hint">Shortcuts open at <code>chrome://extensions/shortcuts</code> (change them there if they clash with the portal's own keys).</p>
+      <div class="row">
+        <a class="btn secondary" id="shortcutsLink" href="#">Change keyboard shortcuts</a>
+      </div>
+    </section>
+
+    <div class="row save-row">
+      <button id="save" class="btn primary" type="button">Save settings</button>
+      <button id="reset" class="btn ghost" type="button">Reset to defaults</button>
+      <span id="saveResult" class="test-result"></span>
+    </div>
+
+    <p class="foot">Formula Pal is an independent tool and is not affiliated with any school. Use responsibly and in line with your school's policies.</p>
+  </main>
+
+  <script src="../common/constants.js"></script>
+  <script src="../background/openrouter.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

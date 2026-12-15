@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="popup.css" />
+  <title>Formula Pal</title>
+</head>
+<body>
+  <header class="hd">
+    <div class="brand">
+      <span class="dot"></span>
+      <span>Formula Pal</span>
+    </div>
+    <button id="openOptions" class="gear" title="Settings">⚙</button>
+  </header>
+
+  <div id="warn" class="warn hidden">
+    <span>No API key set.</span>
+    <a href="#" id="warnLink">Add your OpenRouter key →</a>
+  </div>
+
+  <div class="status">
+    <div class="row">
+      <span class="k">Page</span>
+      <span id="pageState" class="v"><span class="cdot" id="cdot"></span><span id="pageText">Checking…</span></span>
+    </div>
+    <div class="row"><span class="k">Model</span><span id="model" class="v">—</span></div>
+    <div class="row"><span class="k">Score</span><span id="score" class="v">—</span></div>
+  </div>
+
+  <div class="actions">
+    <button id="solveAll" class="btn primary">✨ Solve whole homework</button>
+    <button id="solveCurrent" class="btn secondary">Solve this item</button>
+    <button id="stop" class="btn ghost hidden">Stop</button>
+  </div>
+
+  <div class="modes" id="modes" role="group" aria-label="Typing mode">
+    <span class="mlbl">Typing mode</span>
+  </div>
+
+  <p class="tip">Tip: the same panel floats in the corner of the portal page — you don't even need this popup.</p>
+
+  <div class="progress">
+    <div class="bar"><div id="barFill" class="bar-fill"></div></div>
+    <div id="progressText" class="muted">Idle</div>
+  </div>
+
+  <pre id="log" class="log"></pre>
+
+  <details class="diag">
+    <summary>Diagnostics</summary>
+    <p class="diag-help">See exactly what the extension can read on the current portal tab.</p>
+    <button id="diagBtn" class="btn secondary" type="button">Check page</button>
+    <pre id="diagOut" class="log diag-out">Click “Check page” to inspect the portal tab.</pre>
+  </details>
+
+  <footer class="ft">
+    <span id="version" class="muted"></span>
+    <a href="#" id="openOptions2">Settings</a>
+  </footer>
+
+  <script src="../common/constants.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+
+# Builds / packaging
+dist/
+*.zip
+*.crx
+*.pem
+
+# Secrets — never commit a real key
+.env
+.env.*
+secrets.json
