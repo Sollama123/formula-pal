@@ -18,6 +18,8 @@ dist/
 *.zip
 *.crx
 *.pem
+# but the download served by the install guide must be committed
+!docs/formula-pal.zip
 
 # Secrets — never commit a real key
 .env

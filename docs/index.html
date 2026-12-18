@@ -99,6 +99,14 @@
   a{color:#aab6ff}
   footer{margin-top:40px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:18px}
   .done{text-align:center; color:var(--accent2); font-weight:600; margin-top:6px}
+  .speed{
+    margin:20px 0 8px; border:1px solid var(--line); border-radius:14px;
+    background:rgba(124,140,255,.07); padding:14px 16px;
+  }
+  .speedhead{font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); font-weight:700; margin-bottom:8px}
+  .speed ol{margin:0; padding-left:20px}
+  .speed li{margin:5px 0; color:#dbe0f5; font-size:15px}
+  .speedfoot{margin-top:10px; color:var(--accent2); font-size:14.5px; font-weight:600}
 </style>
 </head>
 <body>
@@ -115,16 +123,27 @@
     </div>
   </header>
 
-  <a class="btn" href="https://github.com/Sollama123/formula-pal/releases/latest">
+  <a class="btn" href="formula-pal.zip" download>
     <span>⬇︎</span>
-    <span class="stack">Download the zip
-      <small>from the latest release page</small>
+    <span class="stack">Download formula-pal.zip
+      <small>53 KB · downloads straight away — no page to hunt through</small>
     </span>
   </a>
 
   <div class="honest">
     Chrome only lets you install a free extension from a folder, so there's <b>one switch to flip</b>
-    (called <b>Developer mode</b>). That's it — no store, no account, no sign-up. It takes about a minute.
+    (called <b>Developer mode</b>). That's it — no store, no account, no sign-up.
+  </div>
+
+  <div class="speed">
+    <div class="speedhead">Speedrun — the whole thing in four lines</div>
+    <ol>
+      <li><b>Download</b> → double-click <code>formula-pal.zip</code> in your Downloads folder.</li>
+      <li><b>Paste</b> <code>chrome://extensions</code> into the address bar, press Enter.</li>
+      <li><b>Turn on Developer mode</b> (top-right) → <b>Load unpacked</b> → pick the <code>formula-pal</code> folder.</li>
+      <li><b>Paste your key</b> into the page that opens by itself → <b>Test &amp; save</b>.</li>
+    </ol>
+    <div class="speedfoot">Done — open your homework and hit “Solve whole homework”.</div>
   </div>
 
   <div class="step">
@@ -187,6 +206,16 @@
       <p class="done">✓ That's the whole install. Open your homework and hit “Solve whole homework”.</p>
       <p class="small" style="margin-top:12px">Optional: click the puzzle-piece icon next to the address bar and pin Formula Pal, so the icon stays visible.</p>
     </div>
+  </div>
+
+  <div class="speed">
+    <div class="speedhead">Using it afterwards — one line</div>
+    <ol>
+      <li>Open any homework page. A small <b>Formula Pal</b> panel appears on the page.</li>
+      <li>Hit <b>✨ Solve whole homework</b> — or press <b>⌘⇧Y</b> (Ctrl+Shift+Y on Windows).</li>
+      <li>One item only? <b>Solve this item</b>, or <b>⌘⇧E</b>.</li>
+    </ol>
+    <div class="speedfoot">It reads each problem, types the answer, grades it, and retries if it's wrong.</div>
   </div>
 
   <h3>Questions people actually ask</h3>

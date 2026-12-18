@@ -10,11 +10,11 @@ It reads each homework item, solves it with a large language model, types the an
 
 ## ⬇️ Download & install
 
-**→ [Download the latest release](https://github.com/Sollama123/formula-pal/releases/latest)** · **→ [Step-by-step guide with pictures](https://sollama123.github.io/formula-pal/)**
+**→ [Download formula-pal.zip](https://sollama123.github.io/formula-pal/formula-pal.zip)** · **→ [Step-by-step guide with pictures](https://sollama123.github.io/formula-pal/)** · [All releases](https://github.com/Sollama123/formula-pal/releases/latest)
 
 Takes about 3 minutes, once:
 
-1. On the release page, download **`formula-pal-<version>.zip`** and unzip it.
+1. Click the download above and unzip it (double-click the file).
 2. In Chrome (or Edge / Brave / Arc), open `chrome://extensions` and turn on **Developer mode** (top-right).
 3. Click **Load unpacked** and select the folder you unzipped — the one containing `manifest.json`.
 4. Pin **Formula Pal** to the toolbar, open it, and paste an [OpenRouter API key](https://openrouter.ai/keys) in Settings (`Test key` → `Save`).
