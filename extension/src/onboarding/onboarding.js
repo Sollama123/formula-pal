@@ -1,46 +1,34 @@
-/* First-run onboarding: paste + test + save the OpenRouter key, then go to the portal. */
+/* First run: paste, test and save the key, then try a problem. */
 (function () {
   "use strict";
-  var C = window.__FP__.constants;
   var OR = window.__FP__.openrouter;
   var $ = function (id) { return document.getElementById(id); };
 
-  function setResult(el, text, cls) {
-    el.textContent = text;
-    el.className = "result" + (cls ? " " + cls : "");
+  function setResult(text, cls) {
+    $("testResult").textContent = text;
+    $("testResult").className = cls || "";
   }
 
   async function testAndSave() {
     var key = $("apiKey").value.trim();
-    if (!key) { setResult($("testResult"), "Paste your key first.", "bad"); return; }
-    setResult($("testResult"), "Testing…");
-    var btn = $("testKey");
-    btn.disabled = true;
+    if (!key) return setResult("Paste your key first.", "bad");
+    setResult("Testing…");
+    $("testKey").disabled = true;
     try {
+      await OR.testKey(key);
       await OR.saveSettings({ apiKey: key });
-      var out = await OR.testKey(key);
-      setResult($("testResult"), "Works ✓ (" + out.model + ")", "ok");
+      setResult("Key works and is saved.", "ok");
     } catch (e) {
-      setResult($("testResult"), "Failed: " + (e.message || e), "bad");
+      setResult(e.message || String(e), "bad");
     } finally {
-      btn.disabled = false;
+      $("testKey").disabled = false;
     }
   }
 
   $("testKey").addEventListener("click", testAndSave);
   $("apiKey").addEventListener("keydown", function (e) { if (e.key === "Enter") testAndSave(); });
-
-  // If a key is already stored, pre-fill it so "Test & save" is a single click
-  // on return visits.
-  (async function prefill() {
-    try {
-      var s = await OR.getSettings();
-      if (s && s.apiKey) {
-        $("apiKey").value = s.apiKey;
-        setResult($("testResult"), "Key already saved — Test & save to re-check.", "");
-      }
-    } catch (e) { /* first run: nothing stored */ }
-  })();
+  // A pasted key is the whole step: test it straight away.
+  $("apiKey").addEventListener("paste", function () { setTimeout(testAndSave, 0); });
   $("toggleKey").addEventListener("click", function () {
     var el = $("apiKey");
     el.type = el.type === "password" ? "text" : "password";
@@ -48,7 +36,14 @@
   });
   $("done").addEventListener("click", function () {
     chrome.tabs.create({ url: "https://student.russianschool.com/" });
-    window.close();
   });
   $("advanced").addEventListener("click", function () { chrome.runtime.openOptionsPage(); });
+
+  window.__FP__.tutor.mount($("tutor"), async function () { return { text: $("problem").value.trim() }; });
+
+  OR.getSettings().then(function (s) {
+    if (!s.apiKey) return;
+    $("apiKey").value = s.apiKey;
+    setResult("A key is already saved.");
+  });
 })();

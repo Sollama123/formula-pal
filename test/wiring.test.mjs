@@ -46,9 +46,12 @@ test("package.json version matches the extension version", () => {
 
 test("permissions cover what the code uses", () => {
   const perms = manifest.permissions || [];
-  for (const need of ["storage", "tabs", "scripting"]) {
+  for (const need of ["storage", "scripting"]) {
     assert.ok(perms.includes(need), `missing permission: ${need}`);
   }
+  assert.ok(!perms.includes("tabs"), "tabs adds a browsing-history warning; host access is enough");
+  assert.ok(!manifest.host_permissions.includes("<all_urls>"));
+  assert.match(manifest.content_security_policy.extension_pages, /default-src 'none'/);
   // If scripting is used for on-demand injection, the declared page host must be granted.
   const pageHosts = new Set((manifest.content_scripts || []).flatMap((cs) => cs.matches || []));
   const granted = manifest.host_permissions || [];
@@ -123,6 +126,7 @@ test("popup/options/HUD message types are all declared in constants", () => {
   const files = [
     "src/popup/popup.js",
     "src/options/options.js",
+    "src/common/tutor-ui.js",
     "src/content/hud.js",
     "src/content/content.js",
     "src/background/index.js"
@@ -156,10 +160,11 @@ test("each command declares both a default and a mac key", () => {
   }
 });
 
-test("HUD persists its collapsed state through a declared store key", () => {
-  const src = readFileSync(extPath("src/content/hud.js"), "utf8");
-  assert.ok(/C\.STORE\.HUD_COLLAPSED/.test(src), "HUD should remember collapsed state");
-  assert.ok(C.STORE.HUD_COLLAPSED, "constants must declare STORE.HUD_COLLAPSED");
+test("content scripts never read storage (the API key stays in the worker)", () => {
+  for (const f of C.CONTENT_ISOLATED_FILES) {
+    assert.ok(!/chrome\.storage/.test(readFileSync(extPath(f), "utf8")), f + " reads storage");
+  }
+  assert.match(readFileSync(extPath("src/background/index.js"), "utf8"), /setAccessLevel\(\{ accessLevel: "TRUSTED_CONTEXTS"/);
 });
 
 test("the key-test path uses OR.testKey, never a reason-hostile token budget", () => {
@@ -174,25 +179,12 @@ test("the key-test path uses OR.testKey, never a reason-hostile token budget", (
   }
 });
 
-test("the two postMessage bridges use distinct channels (no id collisions)", () => {
-  // content.js and hud.js both drive the MAIN world over window.postMessage and
-  // both number requests from 1. Without a per-bridge token, one bridge's response
-  // can be consumed by the other's pending map, after which the real reply is
-  // dropped and the call times out ("timeout: fillGrade").
-  const content = readFileSync(extPath("src/content/content.js"), "utf8");
-  const hud = readFileSync(extPath("src/content/hud.js"), "utf8");
-  const mw = readFileSync(extPath("src/content/main-world.js"), "utf8");
-
-  const tokenOf = (s) => (s.match(/var SRC = "([^"]+)"/) || [])[1];
-  const cTok = tokenOf(content), hTok = tokenOf(hud);
-  assert.ok(cTok && hTok, "both bridges must declare a SRC token");
-  assert.notEqual(cTok, hTok, "the two bridges must not share a channel token");
-
-  for (const [name, s] of [["content.js", content], ["hud.js", hud]]) {
-    assert.ok(/src: SRC/.test(s), name + " must send its SRC token");
-    assert.ok(/d\.src !== SRC/.test(s), name + " must ignore responses for another channel");
-  }
-  assert.ok(/src: d\.src/.test(mw), "main-world.js must echo the caller's SRC token");
+test("one postMessage bridge, shared by the panel", () => {
+  const read = (f) => readFileSync(extPath("src/content/" + f), "utf8");
+  assert.match(read("content.js"), /d\.src !== SRC/);
+  assert.match(read("content.js"), /window\.__FP__\.callMain = callMain/);
+  assert.ok(!/postMessage/.test(read("hud.js")), "hud.js must reuse content.js's bridge");
+  assert.match(read("main-world.js"), /src: d\.src/);
 });
 
 test("the DOM converter understands the portal's HTML fraction/sqrt tables", () => {
@@ -224,7 +216,7 @@ test("the background resolves the mode into concrete timings and forwards them",
   const bg = readFileSync(extPath("src/background/index.js"), "utf8");
   assert.match(bg, /function typingParams\(settings\)/, "background owns mode → timing resolution");
   assert.match(bg, /C\.ENTRY_PRESETS/, "resolution must come from the shared presets");
-  assert.match(bg, /typing:\s*typingParams\(settings\)/, "FILL_GRADE must carry the resolved timings");
+  assert.match(bg, /submit\(answers, typingParams\(settings\)\)/, "FILL_GRADE must carry the resolved timings");
   // Fast mode must zero the pre-grade pause so it stays instant.
   assert.match(bg, /mode === "fast" \? 0/, "fast mode must skip the pre-grade pause");
 });
@@ -233,7 +225,7 @@ test("the FILL_GRADE bridge allows time for animated entry and forwards typing",
   const content = readFileSync(extPath("src/content/content.js"), "utf8");
   assert.match(content, /typing:\s*msg\.typing/, "content.js must pass typing to the MAIN world");
   // Human/careful modes can take many seconds for a long answer; 60s of headroom.
-  assert.match(content, /"fillGrade",\s*\{[^}]*typing[^}]*\},\s*60000\)/, "fillGrade needs a generous timeout");
+  assert.match(content, /"fillGrade",\s*\{[^}]*typing[^}]*\},\s*90000\)/, "fillGrade needs a generous timeout");
 });
 
 test("the manifest loads humanize.js into the MAIN world only", () => {

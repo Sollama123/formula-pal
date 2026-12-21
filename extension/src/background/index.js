@@ -1,29 +1,30 @@
 /**
  * Background service worker: orchestrates scraping, solving, filling and grading.
  */
-importScripts("../common/constants.js", "openrouter.js", "prompt.js", "vision.js");
+importScripts("../common/constants.js", "openrouter.js", "prompt.js");
 
 (function (g) {
   "use strict";
   var C = g.__FP__.constants;
   var OR = g.__FP__.openrouter;
   var P = g.__FP__.prompt;
-  var V = g.__FP__.vision;
 
-  var state = { running: false, stop: false, total: 0, done: 0, score: null, log: [], results: [], tabId: null };
+  var state = { running: false, total: 0, done: 0, score: null, log: [], results: [], tabId: null };
+  var job = null; // AbortController of the one answering run in progress
 
-  var keepAlive = null;
-  function startKeepAlive() {
-    if (keepAlive) return;
-    keepAlive = setInterval(function () { chrome.runtime.getPlatformInfo(function () {}); }, 20000);
+  // Content scripts never need the key, so they cannot read storage at all.
+  try { chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }).catch(function () {}); } catch (e) {}
+
+  var keepAlive = null, holds = 0;
+  // Returns the release function. The worker must outlive slow model replies.
+  function hold() {
+    if (!holds++) keepAlive = setInterval(function () { chrome.runtime.getPlatformInfo(function () {}); }, 20000);
+    return function () { if (!--holds) clearInterval(keepAlive); };
   }
-  function stopKeepAlive() { if (keepAlive) { clearInterval(keepAlive); keepAlive = null; } }
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   function broadcast(msg) {
-    try { chrome.runtime.sendMessage(msg).catch(function () {}); } catch (e) {}
-    // Also push into the portal tab so the in-page HUD updates live.
     if (state.tabId != null) {
       try { chrome.tabs.sendMessage(state.tabId, msg).catch(function () {}); } catch (e) {}
     }
@@ -40,9 +41,11 @@ importScripts("../common/constants.js", "openrouter.js", "prompt.js", "vision.js
     };
   }
 
-  async function findPortalTab() {
-    var tabs = await chrome.tabs.query({ url: "https://student.russianschool.com/*" });
-    return tabs[0] || null;
+  // The tab that asked, else the portal tab in front, else any portal tab.
+  async function findPortalTab(asking) {
+    if (asking) return asking;
+    var tabs = await chrome.tabs.query({ url: C.PORTAL });
+    return tabs.find(function (t) { return t.active; }) || tabs[0] || null;
   }
   async function focusTab(tabId) {
     try { await chrome.tabs.update(tabId, { active: true }); } catch (e) {}
@@ -82,11 +85,14 @@ importScripts("../common/constants.js", "openrouter.js", "prompt.js", "vision.js
 
   async function askModel(problem, settings, opts) {
     opts = opts || {};
+    var figures = settings.useVision ? problem.figures || [] : [];
     var messages = [
       { role: "system", content: P.buildSystem() },
-      { role: "user", content: P.buildUser(problem) }
+      { role: "user", content: P.withFigures(P.buildUser(problem), figures) }
     ];
-    var out = await OR.chat(messages, { settings: settings, forceModels: opts.forceModels });
+    var models = opts.forceModels;
+    if (!models && figures.length) models = [settings.visionModel].concat(settings.fallbacks || []);
+    var out = await OR.chat(messages, { settings: settings, forceModels: models, signal: opts.signal, wholeReply: true });
     return { model: out.model, parsed: OR.parseAnswers(out.content), content: out.content };
   }
 
@@ -109,69 +115,68 @@ importScripts("../common/constants.js", "openrouter.js", "prompt.js", "vision.js
     };
   }
 
-  async function askModelVision(tabId, problem, settings) {
-    var tab = await chrome.tabs.get(tabId);
-    var dataUrl;
-    try { dataUrl = await V.capture(tab.windowId); }
-    catch (e) { throw new Error("screenshot failed: " + ((e && e.message) || e)); }
-    var messages = V.buildMessages(P, problem, dataUrl);
-    var out = await OR.chat(messages, { settings: settings, forceModels: V.visionChain(settings) });
-    return { model: out.model, parsed: OR.parseAnswers(out.content), content: out.content };
+  // Why a reply must not be submitted for grading, or "".
+  function unusable(answers, problem) {
+    if (!answers) return "could not parse the model's reply";
+    if (answers.length !== problem.fieldCount) return "field-count mismatch (" + answers.length + " vs " + problem.fieldCount + ")";
+    if (answers.some(function (a) { return !a; })) return "the model was not sure, so nothing was submitted";
+    return "";
   }
 
-  async function solveItem(tabId, settings) {
+  async function solveItem(tabId, settings, signal) {
     var scr = await sendToTab(tabId, { type: C.MSG.SCRAPE });
-    if (!scr || !scr.ok) return { error: (scr && scr.error) || "scrape failed" };
+    if (!scr || !scr.ok) return { error: (scr && scr.error) || "couldn't read the page" };
     var problem = scr.data;
 
     if (!problem.fieldCount) {
-      return { label: problem.label, skipped: true, reason: "no online answer field (paper-only?)" };
+      return { label: problem.label, skipped: true, reason: "no online answer field (paper only?)" };
+    }
+    var sent = settings.useVision && (problem.figures || []).length;
+    if (problem.hasFigure && !sent) {
+      return { label: problem.label, skipped: true, reason: "it has a figure that can't be sent to the model" };
     }
 
-    // Vision is used only when enabled AND the DOM gave us nothing to read.
-    var needVision = settings.useVision && !problem.problemLatex && !problem.problemText;
-    var out = needVision ? await askModelVision(tabId, problem, settings) : await askModel(problem, settings);
-
-    if (!out.parsed || !out.parsed.answers) {
-      return { label: problem.label, error: "could not parse model output", raw: String(out.content).slice(0, 200) };
-    }
-    var answers = out.parsed.answers;
-
-    if (answers.length !== problem.fieldCount) {
-      var corrected = await askModel(
+    var out = await askModel(problem, settings, { signal: signal });
+    var answers = out.parsed && out.parsed.answers;
+    if (!answers || answers.length !== problem.fieldCount) {
+      out = await askModel(
         Object.assign({}, problem, { problemText: (problem.problemText || "") + "\n\n(You MUST return exactly " + problem.fieldCount + " answer(s).)" }),
-        settings, { forceModels: [settings.model] }
+        settings, { signal: signal }
       );
-      if (corrected.parsed && corrected.parsed.answers && corrected.parsed.answers.length === problem.fieldCount) {
-        answers = corrected.parsed.answers;
-        out = corrected;
-      } else {
-        return { label: problem.label, error: "field-count mismatch (" + answers.length + " vs " + problem.fieldCount + ")", answers: answers };
-      }
+      answers = out.parsed && out.parsed.answers;
     }
+    var why = unusable(answers, problem);
+    if (why) return { label: problem.label, error: why };
 
-    var res = await sendToTab(tabId, { type: C.MSG.FILL_GRADE, answers: answers, typing: typingParams(settings) });
-    var filled = res && res.data ? res.data : res;
+    async function submit(values, typing) {
+      // Stop must also cover the moment between the reply and the submission.
+      if (signal.aborted) throw Object.assign(new Error("Stopped."), { code: "aborted" });
+      var res = await sendToTab(tabId, { type: C.MSG.FILL_GRADE, answers: values, typing: typing, expect: problem.key });
+      return res && res.data ? res.data : res;
+    }
+    var filled = await submit(answers, typingParams(settings));
     var result = {
       label: problem.label,
       model: out.model,
-      vision: needVision,
       answers: answers,
       grade: filled && filled.after,
       score: filled && filled.score,
       allCorrect: !!(filled && filled.allCorrect)
     };
-    if (filled && filled.error) result.error = filled.error;
+    if (!filled || filled.ok === false) {
+      result.error = (filled && filled.error) || "couldn't enter the answer";
+      return result;
+    }
 
     // Retry once on wrong/format-error, escalating to the strongest fallbacks.
     if (settings.retryOnWrong && !result.allCorrect) {
       var strong = OR.buildChain(settings).slice(-2);
-      log("↻ " + (problem.label || "item") + " not correct — retrying with " + strong.join(", "));
-      var out2 = await askModel(problem, settings, { forceModels: strong });
+      log("↻ " + (problem.label || "item") + " not correct, retrying with " + strong.join(", "));
+      var out2 = await askModel(problem, settings, { forceModels: strong, signal: signal });
       var a2 = out2.parsed && out2.parsed.answers;
-      if (a2 && a2.length === problem.fieldCount) {
-        var res2 = await sendToTab(tabId, { type: C.MSG.FILL_GRADE, answers: a2 });
-        var f2 = res2 && res2.data ? res2.data : res2;
+      if (!unusable(a2, problem)) {
+        var f2 = await submit(a2);
+        if (f2 && f2.error) result.error = f2.error;
         result.answers = a2;
         result.grade = f2 && f2.after;
         result.score = f2 && f2.score;
@@ -183,125 +188,155 @@ importScripts("../common/constants.js", "openrouter.js", "prompt.js", "vision.js
     return result;
   }
 
-  async function solveCurrent() {
-    var tab = await findPortalTab();
-    if (!tab) return { ok: false, error: "No portal tab found. Open your homework first." };
-    state.tabId = tab.id;
-    await focusTab(tab.id);
-    var settings = await OR.getSettings();
-    var r = await solveItem(tab.id, settings);
-    if (r.score != null) state.score = r.score;
-    return { ok: true, result: r };
+  // Errors that would repeat on every remaining item.
+  var STOPS_RUN = { no_key: 1, auth: 1, credit: 1, aborted: 1, network: 1, rate: 1 };
+
+  // Claims the single answering slot synchronously, so two clicks can't race.
+  async function withJob(asking, body) {
+    if (job) return { ok: false, error: "Already working on it." };
+    var ctl = job = new AbortController();
+    var release = hold();
+    state.running = true;
+    state.total = 0; state.done = 0; state.log = []; state.results = [];
+    function finish() {
+      release();
+      job = null;
+      state.running = false;
+      broadcast({ type: C.MSG.PROGRESS, state: snapshot() });
+    }
+    var handedOff = false;
+    try {
+      var tab = await findPortalTab(asking);
+      if (!tab) return { ok: false, error: "Open your homework page first." };
+      state.tabId = tab.id;
+      await focusTab(tab.id);
+      var res = await body(tab.id, await OR.getSettings(), ctl.signal, function (work) {
+        handedOff = true;
+        work.finally(finish);
+      });
+      return res;
+    } catch (e) {
+      return { ok: false, error: String((e && e.message) || e) };
+    } finally {
+      if (!handedOff) finish();
+    }
   }
 
-  async function runLoop(tabId, items, settings) {
-    for (var i = 0; i < items.length; i++) {
-      if (state.stop) { log("Stopped by user."); break; }
+  function solveCurrent(asking) {
+    return withJob(asking, async function (tabId, settings, signal) {
+      broadcast({ type: C.MSG.PROGRESS, state: snapshot() });
+      var r = await solveItem(tabId, settings, signal);
+      if (r.score != null) state.score = r.score;
+      return { ok: true, result: r };
+    });
+  }
+
+  async function runLoop(tabId, items, settings, signal) {
+    for (var i = 0; i < items.length && !signal.aborted; i++) {
       var alive = true;
       try { await chrome.tabs.get(tabId); } catch (e) { alive = false; }
-      if (!alive) { log("portal tab was closed - stopping."); break; }
+      if (!alive) { log("The homework tab was closed, stopping."); break; }
       var label = items[i].label || ("item " + (i + 1));
       log("→ " + label);
       try {
         var go = await sendToTab(tabId, { type: C.MSG.GOTO, index: i });
-        if (!go || !go.ok) {
-          log("  ! could not open " + label);
-          state.done++;
-          broadcast({ type: C.MSG.PROGRESS, state: snapshot() });
-          continue;
-        }
-        var r = await solveItem(tabId, settings);
-        state.results.push(Object.assign({ index: i, label: label }, r));
+        if (!go || !go.ok || (go.data && go.data.ok === false)) throw new Error("could not open it");
+        var r = await solveItem(tabId, settings, signal);
+        state.results.push(Object.assign({ index: i }, r, { label: label }));
+        if (r.score != null) state.score = r.score;
         state.done++;
         if (r.skipped) log("  · " + label + ": skipped (" + r.reason + ")");
         else if (r.error) log("  ✗ " + label + ": " + r.error);
         else log((r.allCorrect ? "  ✓ " : "  ✗ ") + label + (r.score != null ? "  (score " + r.score + ")" : ""));
-        if (r.score != null) state.score = r.score;
       } catch (e) {
+        if (e.code === "aborted") break;
         state.done++;
         log("  ✗ " + label + ": " + String((e && e.message) || e));
+        if (STOPS_RUN[e.code]) break;
       }
       broadcast({ type: C.MSG.PROGRESS, state: snapshot() });
-      await sleep(settings.solveDelayMs);
+      if (!signal.aborted) await sleep(settings.solveDelayMs);
     }
-    state.running = false;
-    stopKeepAlive();
-    log("Done. " + state.done + "/" + state.total + " items processed." + (state.score != null ? " Final score: " + state.score : ""));
-    broadcast({ type: C.MSG.PROGRESS, state: snapshot() });
+    log((signal.aborted ? "Stopped. " : "Finished. ") + state.done + "/" + state.total + " items processed.");
   }
 
-  async function solveAll() {
-    var tab = await findPortalTab();
-    if (!tab) return { ok: false, error: "No portal tab found. Open your homework first." };
-    state.tabId = tab.id;
-    await focusTab(tab.id);
-    var settings = await OR.getSettings();
-    var list = await sendToTab(tab.id, { type: C.MSG.LIST_ITEMS });
-    var items = (list && list.data) || [];
-    if (!items.length) return { ok: false, error: "No homework items found on this page." };
-    if (state.running) return { ok: false, error: "Already running." };
-
-    state.running = true; state.stop = false; state.total = items.length;
-    state.done = 0; state.log = []; state.results = [];
-    startKeepAlive();
-    log("Found " + items.length + " items. Starting…");
-    runLoop(tab.id, items, settings); // fire and forget; progress streams over events
-    return { ok: true, started: true, total: items.length };
+  function solveAll(asking) {
+    return withJob(asking, async function (tabId, settings, signal, handOff) {
+      if (!settings.apiKey) return { ok: false, error: "Add your OpenRouter API key in Settings first." };
+      var list = await sendToTab(tabId, { type: C.MSG.LIST_ITEMS });
+      var items = (list && list.data) || [];
+      if (!items.length) return { ok: false, error: "No homework items found on this page." };
+      state.total = items.length;
+      log("Found " + items.length + " items. Starting…");
+      handOff(runLoop(tabId, items, settings, signal)); // progress streams as events
+      return { ok: true, started: true, total: items.length };
+    });
   }
 
-  async function diagnostics() {
-    var tab = await findPortalTab();
-    if (!tab) return { ok: false, error: "No portal tab is open." };
-    var reachable = await pingTab(tab.id);
-    var injected = reachable;
-    if (!reachable) injected = await ensureContentScript(tab.id);
-    var data = null, err = null;
-    if (injected) {
+  // Streaming hint / explain / check. Closing the port cancels the request.
+  chrome.runtime.onConnect.addListener(function (port) {
+    if (port.name !== C.TUTOR_PORT || !port.sender || port.sender.id !== chrome.runtime.id) return;
+    var ctl = new AbortController();
+    var release = hold();
+    var open = true;
+    function send(m) { if (open) try { port.postMessage(m); } catch (e) {} }
+    port.onDisconnect.addListener(function () { open = false; ctl.abort(); });
+    port.onMessage.addListener(async function (req) {
       try {
-        var r = await chrome.tabs.sendMessage(tab.id, { type: C.MSG.DIAG });
-        if (r && r.ok) data = r.data; else err = (r && r.error) || "diag failed";
-      } catch (e) { err = String((e && e.message) || e); }
-    } else {
-      err = "content script could not be reached or injected";
-    }
+        var settings = await OR.getSettings();
+        var problem = Object.assign({}, req.problem);
+        var figureSkipped = false;
+        if (!settings.useVision) { figureSkipped = !!problem.hasFigure; problem.figures = []; }
+        var opts = { settings: settings, signal: ctl.signal, onDelta: function (d) { send({ delta: d }); } };
+        if (problem.figures && problem.figures.length) opts.forceModels = [settings.visionModel].concat(settings.fallbacks || []);
+        var out = await OR.chat(P.buildTutor(req.mode, problem, req.mine, req.hints), opts);
+        send({ done: true, truncated: out.truncated, figureSkipped: figureSkipped });
+      } catch (e) {
+        send({ error: String((e && e.message) || e) });
+      } finally {
+        release();
+      }
+    });
+  });
+
+  // What the popup uses to pull the on-screen problem into its text box.
+  async function pageProblem() {
+    var tab = await findPortalTab();
+    if (!tab) return { ok: false, error: "Open your homework page first." };
+    return sendToTab(tab.id, { type: C.MSG.SCRAPE });
+  }
+
+  async function status() {
     var settings = await OR.getSettings();
-    return {
-      ok: true,
-      tabId: tab.id,
-      tabUrl: tab.url,
-      contentScriptPresent: reachable,
-      injected,
-      apiKeySet: !!settings.apiKey,
-      model: settings.model,
-      error: err,
-      page: data
-    };
+    var stored = await chrome.storage.local.get(C.STORE.HUD_COLLAPSED);
+    return { ok: true, hasKey: !!settings.apiKey, collapsed: !!stored[C.STORE.HUD_COLLAPSED], state: snapshot() };
   }
 
   chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
+    if (!msg || !sender || sender.id !== chrome.runtime.id) return;
+    // A tab that is not one of our own pages is the panel on the portal.
+    var asking = sender.tab && String(sender.tab.url || sender.url || "").indexOf(C.PORTAL.slice(0, -1)) === 0 ? sender.tab : null;
     (async function () {
       try {
         switch (msg.type) {
-          case C.MSG.GET_STATE:
-            return sendResponse({ ok: true, state: snapshot() });
-          case C.MSG.DIAG:
-            return sendResponse(await diagnostics());
+          case C.MSG.STATUS:
+            if (asking && state.tabId == null) state.tabId = asking.id;
+            return sendResponse(await status());
+          case C.MSG.SET_COLLAPSED:
+            await chrome.storage.local.set({ [C.STORE.HUD_COLLAPSED]: !!msg.collapsed });
+            return sendResponse({ ok: true });
+          case C.MSG.PAGE_PROBLEM:
+            return sendResponse(await pageProblem());
           case C.MSG.SOLVE_CURRENT:
-            return sendResponse(await solveCurrent());
+            return sendResponse(await solveCurrent(asking));
           case C.MSG.SOLVE_ALL:
-            return sendResponse(await solveAll());
+            return sendResponse(await solveAll(asking));
           case C.MSG.STOP:
-            state.stop = true;
+            if (job) job.abort();
             return sendResponse({ ok: true });
           case C.MSG.OPEN_OPTIONS:
-            try { await chrome.runtime.openOptionsPage(); } catch (e) {}
+            await chrome.runtime.openOptionsPage();
             return sendResponse({ ok: true });
-          case C.MSG.SCORE: {
-            var tab = await findPortalTab();
-            if (!tab) return sendResponse({ ok: false, error: "no tab" });
-            var s = await sendToTab(tab.id, { type: C.MSG.SCORE });
-            return sendResponse(s);
-          }
           default:
             return sendResponse({ ok: false, error: "unknown message: " + msg.type });
         }
@@ -313,8 +348,7 @@ importScripts("../common/constants.js", "openrouter.js", "prompt.js", "vision.js
   });
 
   g.__FP__ = g.__FP__ || {};
-  g.__FP__.background = { solveAll: solveAll, solveCurrent: solveCurrent, diagnostics: diagnostics, snapshot: snapshot };
-
+  g.__FP__.background = { solveAll: solveAll, solveCurrent: solveCurrent, snapshot: snapshot };
   // First run: open a friendly setup page if there's no API key yet.
   chrome.runtime.onInstalled.addListener(function (details) {
     (async function () {
@@ -330,8 +364,13 @@ importScripts("../common/constants.js", "openrouter.js", "prompt.js", "vision.js
   // Keyboard shortcuts (see "commands" in manifest.json).
   if (chrome.commands && chrome.commands.onCommand) {
     chrome.commands.onCommand.addListener(function (cmd) {
-      if (cmd === "solve-current") solveCurrent();
-      else if (cmd === "solve-all") solveAll();
+      // The panel shows progress; a refused run is reported there too.
+      var run = cmd === "solve-current" ? solveCurrent : cmd === "solve-all" ? solveAll : null;
+      if (run) run().then(function (r) {
+        var res = r && r.result;
+        if (r && r.error) log(r.error);
+        else if (res) log((res.label || "Item") + ": " + (res.error || res.reason || (res.allCorrect ? "correct" : "not marked correct")));
+      });
     });
   }
 })(typeof globalThis !== "undefined" ? globalThis : self);

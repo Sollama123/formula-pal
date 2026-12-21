@@ -32,19 +32,11 @@ for (const p of pages) {
 
   test(`${p.name}: page loads its stylesheet and scripts by relative path`, () => {
     const html = read(p.html);
-    assert.match(html, /<link[^>]+stylesheet/);
+    assert.match(html, /common\/ui\.js/, "should load the shared stylesheet");
+    assert.ok(!/ style="|<style/.test(html), "the CSP blocks inline styles");
     assert.match(html, /constants\.js/, "should load shared constants");
   });
 }
-
-test("popup and HUD share the same message vocabulary", () => {
-  const popup = read("popup/popup.js");
-  const hud = read("content/hud.js");
-  for (const t of ["SOLVE_ALL", "SOLVE_CURRENT", "STOP", "GET_STATE"]) {
-    assert.ok(popup.includes("C.MSG." + t), "popup should use " + t);
-    assert.ok(hud.includes("C.MSG." + t), "hud should use " + t);
-  }
-});
 
 test("no stray characters break the popup markup", () => {
   const html = read("popup/popup.html");
@@ -55,7 +47,7 @@ test("no stray characters break the popup markup", () => {
 
 test("options page documents the keyboard shortcuts and can reset", () => {
   const html = read("options/options.html");
-  assert.match(html, /class="keys"/, "options should show a shortcuts table");
+  assert.match(html, /presses Grade/, "shortcuts that submit must say so");
   assert.match(html, /data-other="Ctrl"/, "⌘ badge should carry a Ctrl fallback label");
   assert.match(html, /id="reset"/, "options should offer Reset to defaults");
   assert.match(html, /chrome:\/\/extensions\/shortcuts/, "should point at the shortcuts page");

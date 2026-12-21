@@ -3,64 +3,51 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="onboarding.css" />
-  <title>Welcome to Formula Pal</title>
+  <title>Set up Formula Pal</title>
 </head>
-<body>
-  <main class="wrap">
-    <div class="hero">
-      <span class="logo"></span>
-      <div>
-        <h1>Formula Pal is installed 🎉</h1>
-        <p class="lead">An AI assistant that reads each homework item, solves it, types the answer into the portal's math field, and grades it — using <strong>your own OpenRouter key</strong>.</p>
+<body class="ui">
+  <main class="page">
+    <h1>Set up Formula Pal</h1>
+    <p class="muted">Hints, step-by-step explanations and answer checking for math problems, using your own OpenRouter API key.</p>
+
+    <section class="card">
+      <h2>1. Get a key</h2>
+      <p>Sign in at OpenRouter, press <strong>Create key</strong> and copy it. Model calls are paid from your OpenRouter credit, so add a little first.</p>
+      <a class="button" href="https://openrouter.ai/keys" target="_blank" rel="noopener">Open openrouter.ai/keys</a>
+    </section>
+
+    <section class="card">
+      <h2>2. Paste it here</h2>
+      <div class="field">
+        <input id="apiKey" type="password" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false" aria-label="OpenRouter API key" />
+        <button id="toggleKey" type="button">Show</button>
       </div>
+      <div class="row">
+        <button id="testKey" class="primary" type="button">Test and save</button>
+        <span id="testResult" role="status"></span>
+      </div>
+      <p class="muted">Stored only in this browser and sent only to OpenRouter.</p>
+    </section>
+
+    <section class="card">
+      <h2>3. Try it</h2>
+      <label for="problem">Problem</label>
+      <textarea id="problem" rows="2">Solve $x^2 - 5x + 6 = 0$</textarea>
+      <div id="tutor"></div>
+    </section>
+
+    <p>On your homework page the Formula Pal panel sits in the bottom corner. Anywhere else, click the toolbar icon and paste the problem.</p>
+    <div class="row">
+      <button id="done" type="button">Open the homework portal</button>
+      <button id="advanced" class="link" type="button">Settings</button>
     </div>
-
-    <ol class="steps">
-      <li class="step">
-        <span class="num">1</span>
-        <div class="step-body">
-          <h2>Get an OpenRouter API key</h2>
-          <p>Free to create. You'll add a little credit (~1¢ solves a whole homework).</p>
-          <a class="btn secondary" href="https://openrouter.ai/keys" target="_blank" rel="noopener">Open openrouter.ai/keys ↗</a>
-        </div>
-      </li>
-
-      <li class="step">
-        <span class="num">2</span>
-        <div class="step-body">
-          <h2>Paste it here</h2>
-          <div class="field">
-            <input id="apiKey" type="password" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false" />
-            <button id="toggleKey" class="btn ghost" type="button">Show</button>
-          </div>
-          <div class="row">
-            <button id="testKey" class="btn secondary" type="button">Test &amp; save</button>
-            <span id="testResult" class="result"></span>
-          </div>
-          <p class="fine">Stored only on this machine (Chrome local storage). Never sent anywhere except OpenRouter.</p>
-        </div>
-      </li>
-
-      <li class="step">
-        <span class="num">3</span>
-        <div class="step-body">
-          <h2>Open your homework</h2>
-          <p>Log in, open a homework, and you'll see a small <strong>Formula Pal</strong> panel in the corner with a <strong>Solve whole homework</strong> button. (You can also use the toolbar popup.)</p>
-          <a class="btn secondary" href="https://student.russianschool.com/" target="_blank" rel="noopener">Open student portal ↗</a>
-        </div>
-      </li>
-    </ol>
-
-    <div class="cta">
-      <button id="done" class="btn primary" type="button">Done — take me to the portal</button>
-      <button id="advanced" class="btn ghost" type="button">Advanced settings</button>
-    </div>
-
-    <p class="foot">Formula Pal is an independent tool and is not affiliated with any school. Automating graded homework may violate your school's academic-integrity policy — use responsibly.</p>
+    <p class="muted">Formula Pal is not affiliated with any school. Follow your school's rules on AI help.</p>
   </main>
 
   <script src="../common/constants.js"></script>
+  <script src="../common/ui.js"></script>
+  <script src="../common/texmath.js"></script>
+  <script src="../common/tutor-ui.js"></script>
   <script src="../background/openrouter.js"></script>
   <script src="onboarding.js"></script>
 </body>

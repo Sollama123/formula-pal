@@ -16,7 +16,7 @@ const templateIds = new Set([...src.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]
 const lookedUp = new Set([...src.matchAll(/\$\("([^"]+)"\)/g)].map((m) => m[1]));
 
 test("HUD has the core elements", () => {
-  for (const id of ["card", "all", "one", "stop", "status", "score", "fill", "nudge", "pill", "min"]) {
+  for (const id of ["card", "tutor", "all", "one", "stop", "status", "fill", "nudge", "pill", "min"]) {
     assert.ok(templateIds.has(id), "missing HUD element: #" + id);
   }
 });
@@ -31,7 +31,13 @@ test("HUD never touches MathQuill directly (must go through the MAIN-world bridg
 });
 
 test("HUD sends solves via the declared message types", () => {
-  for (const t of ["SOLVE_ALL", "SOLVE_CURRENT", "STOP", "GET_STATE", "OPEN_OPTIONS"]) {
+  for (const t of ["SOLVE_ALL", "SOLVE_CURRENT", "STOP", "STATUS", "OPEN_OPTIONS"]) {
     assert.ok(src.includes("C.MSG." + t), "HUD should use C.MSG." + t);
   }
+});
+
+test("page scripts cannot reach the panel or click it", () => {
+  assert.match(src, /attachShadow\(\{ mode: "closed" \}\)/);
+  assert.match(src, /e\.isTrusted\) answer/);
+  assert.ok(!/setInterval/.test(src), "no polling on the page");
 });

@@ -23,8 +23,7 @@
       return dom.items().map(function (b, i) { return { index: i, label: dom.itemLabel(b) }; });
     },
     goto: function (p) { return dom.goto(p.index); },
-    fillGrade: function (p) { return dom.fillGrade(p.answers || [], p); },
-    score: function () { return dom.score(); }
+    fillGrade: function (p) { return dom.fillGrade(p.answers || [], p); }
   };
 
   window.addEventListener("message", function (ev) {
@@ -37,6 +36,4 @@
       .then(function (res) { window.postMessage({ __fpRes: true, id: d.id, src: d.src, ok: true, data: res }, "*"); })
       .catch(function (err) { window.postMessage({ __fpRes: true, id: d.id, src: d.src, ok: false, error: String((err && err.message) || err) }, "*"); });
   });
-
-  window.postMessage({ __fpReady: true }, "*");
 })(typeof globalThis !== "undefined" ? globalThis : self);

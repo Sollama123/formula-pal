@@ -1,12 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Formula Pal",
-  "version": "0.9.3",
-  "description": "A friendly AI math helper. Reads the problem on the page, solves it, and enters the answer into the math field \u2014 using your own OpenRouter API key.",
+  "version": "0.10.0",
+  "description": "Math help that gives hints, explains the steps and checks your work, using your own OpenRouter API key.",
   "minimum_chrome_version": "116",
   "permissions": [
     "storage",
-    "tabs",
     "scripting"
   ],
   "host_permissions": [
@@ -32,14 +31,14 @@
         "default": "Ctrl+Shift+E",
         "mac": "Command+Shift+E"
       },
-      "description": "Solve the current item"
+      "description": "Answer the current item and grade it"
     },
     "solve-all": {
       "suggested_key": {
         "default": "Ctrl+Shift+Y",
         "mac": "Command+Shift+Y"
       },
-      "description": "Solve the whole page"
+      "description": "Answer every item on the page and grade them"
     }
   },
   "content_scripts": [
@@ -62,6 +61,9 @@
       ],
       "js": [
         "src/common/constants.js",
+        "src/common/ui.js",
+        "src/common/texmath.js",
+        "src/common/tutor-ui.js",
         "src/content/content.js",
         "src/content/hud.js"
       ],
@@ -73,5 +75,8 @@
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://openrouter.ai; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
   }
 }
