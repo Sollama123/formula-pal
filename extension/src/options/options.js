@@ -7,7 +7,7 @@
 
   function setResult(el, text, cls) {
     el.textContent = text;
-    el.className = "test-result" + (cls ? " " + cls : "");
+    el.className = cls || "";
   }
 
   // --- typing-mode picker -----------------------------------------------------
@@ -21,19 +21,17 @@
       var p = presets[key];
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "modeopt";
-      b.dataset.mode = key;
-      var t = document.createElement("b"); t.textContent = p.label || key;
-      var s = document.createElement("span"); s.textContent = p.blurb || "";
-      b.appendChild(t); b.appendChild(s);
+            b.dataset.mode = key;
+      b.textContent = p.label || key;
+      b.title = p.blurb || "";
       b.addEventListener("click", function () { selectMode(key); });
       grid.appendChild(b);
     });
   }
   function selectMode(key) {
     modeKey = key;
-    document.querySelectorAll("#modegrid .modeopt").forEach(function (b) {
-      b.classList.toggle("on", b.dataset.mode === key);
+    document.querySelectorAll("#modegrid button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.mode === key));
     });
   }
 
@@ -59,7 +57,7 @@
       retryOnWrong: $("retryOnWrong").checked,
       useVision: $("useVision").checked,
       entryMode: modeKey,
-      solveDelayMs: parseInt($("solveDelayMs").value, 10) || 0
+      solveDelayMs: Math.min(60000, Math.max(0, parseInt($("solveDelayMs").value, 10) || 0))
     };
     await OR.saveSettings(patch);
     setResult($("saveResult"), "Saved ✓", "ok");
@@ -71,12 +69,11 @@
     if (!key) { setResult($("testResult"), "Enter a key first.", "bad"); return; }
     setResult($("testResult"), "Testing…");
     try {
+      var out = await OR.testKey(key);
       await OR.saveSettings({ apiKey: key });
-      var typed = $("model").value.trim();
-      var out = await OR.testKey(key, typed ? { settings: { model: typed } } : undefined);
-      setResult($("testResult"), "Works ✓ (" + out.model + ")", "ok");
+      setResult($("testResult"), "Key works and is saved." + (out.remaining != null ? " $" + out.remaining.toFixed(2) + " left on this key." : ""), "ok");
     } catch (e) {
-      setResult($("testResult"), "Failed: " + (e.message || e), "bad");
+      setResult($("testResult"), e.message || String(e), "bad");
     }
   }
 
@@ -87,7 +84,7 @@
       fallbacks: C.DEFAULT_FALLBACKS.slice(),
       visionModel: C.VISION_MODEL,
       retryOnWrong: true,
-      useVision: false,
+      useVision: true,
       entryMode: C.DEFAULT_ENTRY_MODE,
       solveDelayMs: 1200
     };
@@ -101,7 +98,7 @@
     try {
       var models = await OR.listModels();
       var dl = $("modelList");
-      models.slice(0, 400).forEach(function (m) {
+      models.forEach(function (m) {
         var o = document.createElement("option");
         o.value = m.id; o.label = m.name;
         dl.appendChild(o);

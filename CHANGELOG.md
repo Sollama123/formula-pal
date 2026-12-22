@@ -5,6 +5,38 @@ All notable changes to Formula Pal are recorded here. This project follows
 
 ## [Unreleased]
 
+## [0.10.0]
+
+### Added
+- **Hint, Explain steps and Check my answer**, in the on-page panel, the toolbar
+  popup and the setup page. Replies stream in, render math (fractions, roots,
+  matrices, piecewise functions) and can be stopped. Explanations have a
+  **Copy answer** button.
+- Help with any problem you type or paste into the popup.
+- Problem figures are sent to the model (on by default, replaces the screenshot
+  option, which needed a permission the extension did not have).
+- A light theme, keyboard focus styles and screen reader status messages.
+
+### Changed
+- Answer entry moved under **Enter answers** in the panel; answering every item
+  asks for a second click. The popup no longer has its own solve buttons.
+- Typing mode is now only in Settings. Diagnostics were removed from the popup.
+- Testing a key is instant and free.
+- The `tabs` permission was dropped. A strict content security policy was added.
+
+### Fixed
+- LaTeX in model replies (such as `\frac` or `\ne`) could be corrupted or
+  unreadable when the reply was parsed.
+- Nothing is submitted for grading if you changed item while the model was
+  working, if an answer is blank, or if a box rejected the input.
+- Stop now also cancels the request in flight and prevents its submission.
+- Two runs can no longer overlap. A bad key or empty balance stops the run.
+- Requests time out instead of hanging, with plain error messages.
+- Matrices, piecewise functions and data tables are read correctly; TeX
+  annotations are no longer read twice.
+- The API key is no longer readable from content scripts, and page scripts can
+  no longer click the panel's buttons.
+
 ## [0.9.3] — 2026-12-15
 
 **Moved to a new GitHub account.** Every link, the OpenRouter `HTTP-Referer`,

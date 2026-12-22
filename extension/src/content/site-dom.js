@@ -44,13 +44,66 @@
     try { return f.mathquillField ? f.mathquillField.latex() : ""; } catch (e) { return ""; }
   }
 
-  function scrape() {
+  // Identifies the item on screen, so a reply is never entered into another one.
+  function itemKey() {
+    var m = location.href.match(/[?&]item=(\d+)/);
+    var idx = currentItemIndex();
+    if (m || idx >= 0) return (m ? m[1] : "") + "|" + idx;
+    var p = problemEl();
+    return p ? (p.innerText || p.textContent || "").replace(/\s+/g, " ").slice(0, 80) : "";
+  }
+
+  // Images, canvases and drawings that are part of the problem (not icons, and
+  // not MathQuill's own glyphs inside the answer boxes).
+  function figureEls(p) {
+    return Array.prototype.slice.call(p.querySelectorAll("img, canvas, svg")).filter(function (n) {
+      if (n.closest && n.closest(S.ANSWER_FIELD)) return false;
+      var r = n.getBoundingClientRect();
+      return r.width >= 48 && r.height >= 48;
+    });
+  }
+
+  // Copy a figure out as a PNG data URL. Cross-origin images taint the canvas
+  // and throw; they are reported through hasFigure instead.
+  async function toPng(n) {
+    var r = n.getBoundingClientRect();
+    var scale = Math.min(2, 1024 / Math.max(r.width, r.height));
+    var src = n;
+    if (n.tagName.toLowerCase() === "svg") {
+      var copy = n.cloneNode(true);
+      copy.setAttribute("width", r.width);
+      copy.setAttribute("height", r.height);
+      src = new Image();
+      src.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+      await src.decode();
+    } else if (n.decode) {
+      await n.decode();
+    }
+    var c = document.createElement("canvas");
+    c.width = Math.round(r.width * scale);
+    c.height = Math.round(r.height * scale);
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    return c.toDataURL("image/png");
+  }
+
+  async function scrape() {
     var p = problemEl();
     var fs = fields();
     var m = location.href.match(/[?&]item=(\d+)/);
     var idx = currentItemIndex();
     var btn = idx >= 0 ? items()[idx] : null;
+    var figs = p ? figureEls(p) : [];
+    var images = [];
+    for (var i = 0; i < figs.length && i < 3; i++) {
+      try { images.push(await toPng(figs[i])); } catch (e) {}
+    }
     return {
+      key: itemKey(),
+      figures: images,
+      hasFigure: figs.length > 0,
       itemId: m ? m[1] : null,
       index: idx,
       label: btn ? itemLabel(btn) : null,
@@ -122,16 +175,21 @@
     opts = opts || {};
     var typing = opts.typing || null;
     closeToolbar();
+    var moved = "you moved to another item, so nothing was submitted";
+    if (opts.expect != null && itemKey() !== opts.expect) return { ok: false, error: moved };
     var fs = fields();
     if (!fs.length) return { ok: false, error: "no answer fields on this item" };
     if (answers.length !== fs.length) {
       return { ok: false, error: "expected " + fs.length + " answer(s), got " + answers.length };
     }
-    for (var i = 0; i < fs.length; i++) await setFieldLatex(fs[i], answers[i], typing);
+    var entered = true;
+    for (var i = 0; i < fs.length; i++) entered = (await setFieldLatex(fs[i], answers[i], typing)) && entered;
     await sleep(280);
+    if (opts.expect != null && itemKey() !== opts.expect) return { ok: false, error: moved };
     var before = fields().map(fieldLatex);
-    if (before.every(function (x) { return !x; }) && answers.some(function (x) { return x; })) {
-      return { ok: false, error: "fields did not accept input", before: before };
+    // Any box that dropped its value means the submission would be graded wrong.
+    if (!entered || answers.some(function (a, k) { return a && !before[k]; })) {
+      return { ok: false, error: "the answer boxes did not accept the input, so nothing was submitted", before: before };
     }
     var btn = gradeBtn();
     if (!btn) return { ok: false, error: "GRADE ANSWER button not found" };
@@ -161,26 +219,16 @@
     };
   }
 
-  // --- diagnostics -----------------------------------------------------------
+  // --- panel status ----------------------------------------------------------
   function diag() {
     var p = problemEl();
-    var fs = fields();
     var idx = currentItemIndex();
     var btns = items();
     return {
-      ready: true,
-      url: location.href,
-      title: document.title,
       itemCount: btns.length,
-      index: idx,
       label: idx >= 0 && btns[idx] ? itemLabel(btns[idx]) : null,
-      fieldCount: fs.length,
-      fieldLatex: fs.map(fieldLatex),
-      problemLatex: p ? g.__FP__.mathml.toLatex(p) : "",
-      problemText: p ? g.__FP__.mathml.toText(p) : "",
+      fieldCount: fields().length,
       score: score(),
-      gradeButtonFound: !!gradeBtn(),
-      mathquillFound: fs.some(function (f) { return !!f.mathquillField; }),
       hasSubproblem: !!p
     };
   }

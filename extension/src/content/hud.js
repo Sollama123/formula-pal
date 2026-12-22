@@ -1,13 +1,7 @@
 /**
- * In-page floating panel ("HUD").
- *
- * The whole point: you should be able to use Formula Pal WITHOUT opening the
- * toolbar popup. One obvious button, live progress, the score, and a nudge to add
- * your API key — all inside a shadow root so the portal's stylesheet can't touch it and
- * ours can't leak out.
- *
- * Runs in the ISOLATED world (it needs chrome.runtime). Idempotent: safe to
- * re-inject after an extension reload.
+ * In-page panel: hint / explain / check for the problem on screen, plus the
+ * answering actions. Closed shadow root, so page scripts can neither restyle it
+ * nor click its buttons. Runs in the ISOLATED world. Safe to re-inject.
  */
 (function () {
   "use strict";
@@ -16,355 +10,172 @@
   window.__fpHudInstalled = true;
 
   var C = window.__FP__.constants;
+  var callMain = window.__FP__.callMain;
 
-  // --- main-world bridge (same window.postMessage protocol content.js uses) ---
-  var seq = 0;
-  var pending = {};
-  // Distinct token so the HUD's requests can't be confused with content.js's
-  // (both number from 1 on the same channel). The MAIN world echoes `src`.
-  var SRC = "fp-hud";
-  window.addEventListener("message", function (ev) {
-    if (ev.source !== window) return;
-    var d = ev.data;
-    if (!d || d.__fpRes !== true) return;
-    if (d.src !== SRC) return;
-    var cb = pending[d.id];
-    if (!cb) return;
-    delete pending[d.id];
-    if (d.ok) cb.resolve(d.data);
-    else cb.reject(new Error(d.error || "main-world error"));
-  });
-  function callMain(op, payload, timeoutMs) {
-    timeoutMs = timeoutMs || 15000;
-    return new Promise(function (resolve, reject) {
-      var id = ++seq;
-      pending[id] = { resolve: resolve, reject: reject };
-      window.postMessage({ __fpReq: true, id: id, op: op, payload: payload || {}, src: SRC }, "*");
-      setTimeout(function () {
-        if (pending[id]) { delete pending[id]; reject(new Error("timeout: " + op)); }
-      }, timeoutMs);
-    });
-  }
+  var old = document.getElementById("formula-pal-hud-host");
+  if (old) old.remove(); // left behind by a previous install of the extension
 
-  // --- shadow DOM scaffolding -------------------------------------------------
   var host = document.createElement("div");
   host.id = "formula-pal-hud-host";
-  host.setAttribute("data-fp-hud", "1");
-  host.style.cssText =
-    "position:fixed;right:18px;bottom:18px;z-index:2147483647;margin:0;padding:0;border:0;";
-  var root = host.attachShadow({ mode: "open" });
-
-  var CSS = [
-    ":host{all:initial}",
-    "*{box-sizing:border-box}",
-    ".wrap{font:13px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e8edf7}",
-    ".card{width:266px;background:#0f1420;border:1px solid #26304a;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.45);overflow:hidden}",
-    ".head{display:flex;align-items:center;gap:8px;padding:11px 12px;background:linear-gradient(180deg,#171e2e,#141a28);border-bottom:1px solid #26304a;cursor:default}",
-    ".logo{width:11px;height:11px;border-radius:50%;background:linear-gradient(135deg,#4f8cff,#9d7bff);box-shadow:0 0 10px #4f8cff;flex:0 0 auto}",
-    ".title{font-weight:700;letter-spacing:.2px;flex:1 1 auto}",
-    ".icon{all:unset;cursor:pointer;color:#8b97b0;font-size:16px;line-height:1;padding:2px 6px;border-radius:6px}",
-    ".icon:hover{color:#e8edf7;background:#1e2740}",
-    ".body{padding:12px}",
-    ".hidden{display:none!important}",
-    ".nudge{display:flex;align-items:center;gap:6px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.4);color:#fbbf24;border-radius:9px;padding:7px 9px;margin-bottom:10px;font-size:12px}",
-    ".nudge span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-    ".nudge button{all:unset;cursor:pointer;color:#fbbf24;font-weight:700;margin-left:auto;white-space:nowrap}",
-    ".statusrow{display:flex;align-items:center;gap:7px;margin-bottom:9px;min-height:18px}",
-    ".statusdot{width:8px;height:8px;border-radius:50%;background:#8b97b0;flex:0 0 auto}",
-    ".statusdot.busy{background:#4f8cff;animation:pulse 1s infinite}",
-    ".statusdot.ok{background:#34d399}",
-    ".statusdot.bad{background:#f87171}",
-    "@keyframes pulse{0%{opacity:1}50%{opacity:.35}100%{opacity:1}}",
-    ".status{flex:1 1 auto;color:#c6d2ea;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-    ".score{font-weight:700;color:#34d399;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.35);border-radius:99px;padding:1px 8px;font-size:12px;flex:0 0 auto}",
-    ".bar{height:6px;background:#171e2e;border:1px solid #26304a;border-radius:99px;overflow:hidden;margin-bottom:11px}",
-    ".fill{height:100%;width:0%;background:linear-gradient(90deg,#4f8cff,#9d7bff);transition:width .3s ease}",
-    ".btns{display:grid;gap:8px}",
-    ".btn{all:unset;cursor:pointer;text-align:center;border:1px solid #26304a;border-radius:10px;padding:10px 12px;font-weight:600;color:#e8edf7;background:#1e2740;transition:border-color .15s,transform .05s}",
-    ".btn:hover{border-color:#4f8cff}",
-    ".btn:active{transform:translateY(1px)}",
-    ".btn[disabled]{opacity:.5;cursor:default}",
-    ".btn.primary{background:linear-gradient(135deg,#4f8cff,#2f6bdb);border-color:transparent}",
-    ".btn.stop{background:transparent;color:#f87171;border-color:rgba(248,113,113,.4)}",
-    ".log{margin-top:9px;max-height:96px;overflow:auto;background:#0b0f18;border:1px solid #26304a;border-radius:8px;padding:7px 8px;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8b97b0;white-space:pre-wrap}",
-    ".log:empty{display:none}",
-    ".foot{margin-top:9px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#8b97b0}",
-    ".foot a{all:unset;cursor:pointer;color:#8b97b0}",
-    ".foot a:hover{color:#e8edf7}",
-    // typing-mode segmented control
-    ".modes{display:flex;align-items:center;gap:5px;margin-top:9px}",
-    ".modes .lbl{font-size:11px;color:#8b97b0;margin-right:auto}",
-    ".mode{all:unset;cursor:pointer;font-size:11px;font-weight:600;color:#8b97b0;border:1px solid #26304a;border-radius:999px;padding:4px 10px;transition:color .15s,border-color .15s,background .15s}",
-    ".mode:hover{color:#e8edf7;border-color:#4f8cff}",
-    ".mode.on{color:#fff;background:linear-gradient(135deg,#4f8cff,#2f6bdb);border-color:transparent}",
-    ".mode[disabled]{opacity:.45;cursor:default}",
-    // collapsed pill
-    ".pill{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;background:#0f1420;border:1px solid #26304a;border-radius:99px;padding:9px 14px 9px 10px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:700 13px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e8edf7}",
-    ".pill .logo{width:12px;height:12px}",
-    ".pill .pill-status{font-weight:600;color:#8b97b0;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
-  ].join("\n");
+  host.style.cssText = "position:fixed;right:0;bottom:0;z-index:2147483647;";
+  var root = host.attachShadow({ mode: "closed" });
+  window.__FP__.ui.adopt(root);
+  // Typing in the panel must not trigger the page's keyboard shortcuts.
+  ["keydown", "keyup", "keypress"].forEach(function (t) {
+    host.addEventListener(t, function (e) { e.stopPropagation(); });
+  });
 
   root.innerHTML =
-    '<div class="wrap">' +
-    '  <div class="card" id="card">' +
-    '    <div class="head">' +
-    '      <span class="logo"></span>' +
-    '      <span class="title">Formula Pal</span>' +
-    '      <button class="icon" id="min" title="Hide">&#8211;</button>' +
-    "    </div>" +
-    '    <div class="body">' +
-    '      <div class="nudge hidden" id="nudge">' +
-    "        <span>Add your API key to start</span>" +
-    '        <button id="setkey">Settings&nbsp;&rarr;</button>' +
+    '<div class="ui">' +
+    '  <section class="panel" id="card" aria-label="Formula Pal">' +
+    '    <div class="head"><span>Formula Pal</span><button type="button" class="link" id="min">Hide</button></div>' +
+    '    <div class="notice hidden" id="nudge">Add your OpenRouter API key to start. <button type="button" class="link" id="setkey">Open Settings</button></div>' +
+    '    <div class="muted" id="where"></div>' +
+    '    <div id="tutor"></div>' +
+    "    <details>" +
+    "      <summary>Enter answers</summary>" +
+    '      <p class="muted">These type the model\'s answers into the page and press Grade. Models make mistakes, and using them on graded work may break your school\'s rules.</p>' +
+    '      <div class="row">' +
+    '        <button type="button" id="one">Answer this item</button>' +
+    '        <button type="button" id="all">Answer every item</button>' +
+    '        <button type="button" id="stop" class="hidden">Stop</button>' +
     "      </div>" +
-    '      <div class="statusrow">' +
-    '        <span class="statusdot" id="dot"></span>' +
-    '        <span class="status" id="status">Ready</span>' +
-    '        <span class="score hidden" id="score"></span>' +
-    "      </div>" +
-    '      <div class="bar"><div class="fill" id="fill"></div></div>' +
-    '      <div class="btns">' +
-    '        <button class="btn primary" id="all">&#10024;&nbsp; Solve whole homework</button>' +
-    '        <button class="btn" id="one">Solve this item</button>' +
-    '        <button class="btn stop hidden" id="stop">Stop</button>' +
-    "      </div>" +
-    '      <div class="modes" id="modes" role="group" aria-label="Typing mode">' +
-    '        <span class="lbl">Typing</span>' +
-    "      </div>" +
-    '      <div class="log" id="log"></div>' +
-    '      <div class="foot"><span id="ver"></span><a id="settings">Settings</a></div>' +
-    "    </div>" +
-    "  </div>" +
-    '  <button class="pill hidden" id="pill" title="Show Formula Pal">' +
-    '    <span class="logo"></span><span>Formula Pal</span>' +
-    '    <span class="pill-status" id="pstatus"></span>' +
-    "  </button>" +
+    "    </details>" +
+    '    <div class="muted" id="status" role="status"></div>' +
+    '    <div class="bar hidden" id="bar"><div id="fill"></div></div>' +
+    '    <pre class="log" id="log"></pre>' +
+    '    <div class="row"><button type="button" class="link" id="settings">Settings</button></div>' +
+    "  </section>" +
+    '  <button type="button" class="pill hidden" id="pill">Formula Pal</button>' +
     "</div>";
 
   var $ = function (id) { return root.getElementById(id); };
+  var running = false;
 
-  // Apply styles via a constructed stylesheet — adopted stylesheets are exempt
-  // from the page's Content-Security-Policy (inline <style> can be blocked).
-  try {
-    var sheet = new CSSStyleSheet();
-    sheet.replaceSync(CSS);
-    root.adoptedStyleSheets = [sheet];
-  } catch (e) {
-    var st = document.createElement("style");
-    st.textContent = CSS;
-    root.appendChild(st);
+  function setStatus(text, cls) {
+    $("status").textContent = text;
+    $("status").className = cls || "muted";
   }
 
-  var el = {
-    card: $("card"), pill: $("pill"), min: $("min"),
-    nudge: $("nudge"), setkey: $("setkey"),
-    dot: $("dot"), status: $("status"), score: $("score"),
-    fill: $("fill"), all: $("all"), one: $("one"), stop: $("stop"),
-    log: $("log"), ver: $("ver"), settings: $("settings"), pstatus: $("pstatus"),
-    modes: $("modes")
-  };
-
-  // --- typing mode segmented control -----------------------------------------
-  // Presets live in constants.js (name/blurb/numbers). We only render labels and
-  // persist the chosen key; the background resolves it into concrete timings.
-  var modeBtns = {};
-  (function buildModes() {
-    var presets = C.ENTRY_PRESETS || {};
-    Object.keys(presets).forEach(function (key) {
-      var b = document.createElement("button");
-      b.className = "mode";
-      b.type = "button";
-      b.textContent = presets[key].label || key;
-      b.title = presets[key].blurb || "";
-      b.dataset.mode = key;
-      b.addEventListener("click", function () { chooseMode(key); });
-      el.modes.appendChild(b);
-      modeBtns[key] = b;
-    });
-  })();
-
-  function paintMode(mode) {
-    mode = mode || C.DEFAULT_ENTRY_MODE;
-    Object.keys(modeBtns).forEach(function (k) {
-      modeBtns[k].classList.toggle("on", k === mode);
-    });
-    el.modes.dataset.current = mode;
+  function send(msg) {
+    var gone = function (e) {
+      var m = String((e && e.message) || e);
+      if (/context invalidated|extension context/i.test(m)) m = "Formula Pal was updated. Reload this page.";
+      return { ok: false, error: m };
+    };
+    try { return chrome.runtime.sendMessage(msg).catch(gone); }
+    catch (e) { return Promise.resolve(gone(e)); } // thrown once the extension context is gone
   }
 
-  function chooseMode(mode) {
-    paintMode(mode);
-    readSettings(function (s) {
-      s.entryMode = mode;
-      try { chrome.storage.local.set({ [C.STORE.SETTINGS]: s }); } catch (e) {}
-    });
+  window.__FP__.tutor.mount($("tutor"), async function () {
+    var p = await callMain("scrape", {}, 15000);
+    return {
+      latex: p.problemLatex, text: p.problemText, figures: p.figures, hasFigure: p.hasFigure,
+      mine: (p.fieldLatex || []).filter(Boolean).join(", ")
+    };
+  });
+
+  function setRunning(v) {
+    running = v;
+    $("one").disabled = v;
+    $("all").disabled = v;
+    $("stop").classList.toggle("hidden", !v);
   }
 
-  // Read the stored settings object, then hand back a copy the caller can patch.
-  function readSettings(cb) {
-    try {
-      chrome.storage.local.get(C.STORE.SETTINGS).then(function (got) {
-        cb(Object.assign({}, (got && got[C.STORE.SETTINGS]) || {}));
-      }, function () { cb({}); });
-    } catch (e) { cb({}); }
-  }
-
-  var last = { total: 0, done: 0, running: false };
-  var collapsed = false;
-
-  function setCollapsed(v) {
-    collapsed = v;
-    el.card.classList.toggle("hidden", v);
-    el.pill.classList.toggle("hidden", !v);
-    try {
-      var o = {}; o[C.STORE.HUD_COLLAPSED] = v;
-      chrome.storage.local.set(o);
-    } catch (e) {}
-  }
-
-  function setDot(kind, text) {
-    el.dot.className = "statusdot" + (kind ? " " + kind : "");
-    if (text != null) { el.status.textContent = text; el.pstatus.textContent = text; }
-  }
-  function showScore(score) {
-    if (score == null) { el.score.classList.add("hidden"); return; }
-    el.score.textContent = "Score " + score;
-    el.score.classList.remove("hidden");
-  }
   function renderProgress(state) {
     if (!state) return;
-    last.running = !!state.running;
-    last.total = state.total || 0;
-    last.done = state.done || 0;
-    var pct = last.total ? Math.round((last.done / last.total) * 100) : 0;
-    el.fill.style.width = pct + "%";
-    el.all.disabled = last.running;
-    el.one.disabled = last.running;
-    el.stop.classList.toggle("hidden", !last.running);
-    if (last.running) setDot("busy", "Working\u2026 " + last.done + "/" + last.total);
-    else if (last.total && last.done >= last.total) setDot("ok", "Done \u2014 " + last.done + "/" + last.total);
-    if (state.score != null) showScore(state.score);
-    if (state.log && state.log.length) {
-      el.log.textContent = state.log.slice(-8).join("\n");
-      el.log.scrollTop = el.log.scrollHeight;
+    setRunning(!!state.running);
+    var whole = state.total > 0;
+    $("bar").classList.toggle("hidden", !whole);
+    if (whole) $("fill").style.width = Math.round((state.done / state.total) * 100) + "%";
+    if (state.running) setStatus(whole ? "Working… " + state.done + "/" + state.total : "Working…");
+    else if (whole) setStatus("Processed " + state.done + "/" + state.total + (state.score != null ? ". Score " + state.score : ""));
+    $("log").textContent = (state.log || []).slice(-8).join("\n");
+    $("log").scrollTop = $("log").scrollHeight;
+  }
+
+  function report(res) {
+    var name = res.label || "This item";
+    if (res.skipped) setStatus(name + " skipped: " + res.reason, "bad");
+    else if (res.error) setStatus(name + ": " + res.error, "bad");
+    else if (res.allCorrect) setStatus(name + " is correct.", "ok");
+    else setStatus(name + " was not marked correct. Check the page.", "bad");
+  }
+
+  async function answer(type) {
+    setRunning(true);
+    setStatus("Working…");
+    var r = await send({ type: type });
+    if (r && r.started) return; // progress events take over
+    setRunning(false);
+    if (r && r.result) report(r.result);
+    else setStatus((r && r.error) || "Could not start.", "bad");
+  }
+
+  // isTrusted: only real clicks may spend credit or submit answers.
+  $("one").addEventListener("click", function (e) { if (e.isTrusted) answer(C.MSG.SOLVE_CURRENT); });
+  var armed = 0;
+  $("all").addEventListener("click", function (e) {
+    if (!e.isTrusted) return;
+    if (!armed) { // submitting a whole homework can't be undone: ask once
+      $("all").textContent = "Submit all? Click again";
+      armed = setTimeout(function () { armed = 0; $("all").textContent = "Answer every item"; }, 4000);
+      return;
     }
-  }
-
-  // --- actions ---------------------------------------------------------------
-  function showReload() {
-    if (el.all.dataset.reload) return;
-    el.all.dataset.reload = "1";
-    setDot("bad", "Extension updated - reload the page");
-    el.pstatus.textContent = "Reload";
-    var fresh = el.all.cloneNode(true);
-    fresh.classList.remove("primary");
-    fresh.textContent = "\u21bb  Reload page";
-    el.all.replaceWith(fresh);
-    el.all = fresh;
-    fresh.addEventListener("click", function () { location.reload(); });
-  }
-
-  function send(type) {
-    try {
-      return chrome.runtime.sendMessage({ type: type }).catch(function (e) {
-        var m = String((e && e.message) || e);
-        if (/context invalidated|extension context/i.test(m)) showReload();
-        return { ok: false, error: m };
-      });
-    } catch (e) {
-      // sendMessage throws synchronously once the extension context is gone.
-      showReload();
-      return Promise.resolve({ ok: false, error: String((e && e.message) || e) });
-    }
-  }
-
-  el.all.addEventListener("click", async function () {
-    setDot("busy", "Starting\u2026");
-    var r = await send(C.MSG.SOLVE_ALL);
-    if (el.all.dataset.reload) return; // extension context is gone; reload prompt is showing
-    if (!r || !r.ok) setDot("bad", (r && r.error) || "Could not start");
+    clearTimeout(armed);
+    armed = 0;
+    $("all").textContent = "Answer every item";
+    answer(C.MSG.SOLVE_ALL);
   });
-  el.one.addEventListener("click", async function () {
-    setDot("busy", "Solving this item\u2026");
-    el.all.disabled = true; el.one.disabled = true;
-    var r = await send(C.MSG.SOLVE_CURRENT);
-    if (el.all.dataset.reload) return; // extension context is gone; reload prompt is showing
-    el.all.disabled = false; el.one.disabled = false;
-    if (r && r.result) {
-      var res = r.result;
-      if (res.skipped) setDot("bad", "Skipped \u2014 " + (res.reason || "paper-only"));
-      else if (res.error) setDot("bad", res.error);
-      else if (res.allCorrect) setDot("ok", "\u2713 " + (res.label || "item") + " correct");
-      else setDot("bad", (res.label || "item") + " \u2014 check the page");
-      if (res.score != null) showScore(res.score);
-    } else if (r && r.error) {
-      setDot("bad", r.error);
-    }
-  });
-  el.stop.addEventListener("click", function () { send(C.MSG.STOP); setDot(null, "Stopping\u2026"); });
+  $("stop").addEventListener("click", function () { setStatus("Stopping…"); send({ type: C.MSG.STOP }); });
 
-  el.min.addEventListener("click", function () { setCollapsed(true); });
-  el.pill.addEventListener("click", function () { setCollapsed(false); });
-  function openOptions(e) { e.preventDefault(); send(C.MSG.OPEN_OPTIONS); }
-  el.setkey.addEventListener("click", openOptions);
-  el.settings.addEventListener("click", openOptions);
+  function setCollapsed(v) {
+    $("card").classList.toggle("hidden", v);
+    $("pill").classList.toggle("hidden", !v);
+  }
+  function choose(v) {
+    setCollapsed(v);
+    $(v ? "pill" : "min").focus();
+    send({ type: C.MSG.SET_COLLAPSED, collapsed: v });
+  }
+  $("min").addEventListener("click", function () { choose(true); });
+  $("pill").addEventListener("click", function () { choose(false); });
+  host.addEventListener("keydown", function (e) { if (e.key === "Escape") choose(true); });
+  function openOptions() { send({ type: C.MSG.OPEN_OPTIONS }); }
+  $("setkey").addEventListener("click", openOptions);
+  $("settings").addEventListener("click", openOptions);
 
-  // --- boot ------------------------------------------------------------------
   chrome.runtime.onMessage.addListener(function (msg) {
     if (msg && msg.type === C.MSG.PROGRESS) renderProgress(msg.state);
   });
 
-  // Ask the page where we are and update the idle status line.
-  async function probeReady() {
-    if (last.running) return; // don't stomp progress
+  async function probe() {
     try {
       var d = await callMain("diag", {}, 4000);
-      if (d && d.itemCount) {
-        setDot(null, "Ready \u2014 " + d.itemCount + " items" + (d.label ? " \u00b7 on " + d.label : ""));
-      } else {
-        setDot(null, "Open today's homework to begin");
-      }
-      if (d && d.score != null) showScore(d.score);
-    } catch (e) {
-      setDot(null, "Ready");
-    }
+      $("where").textContent = d.hasSubproblem
+        ? "Working on " + (d.label || "the problem on screen")
+        : "Open a problem to get help with it.";
+    } catch (e) { $("where").textContent = ""; }
   }
 
-  (async function boot() {
-    el.ver.textContent = "v" + C.VERSION;
+  async function sync() {
+    var s = await send({ type: C.MSG.STATUS });
+    if (!s || !s.ok) return;
+    $("nudge").classList.toggle("hidden", s.hasKey);
+    setCollapsed(s.collapsed);
+    if (s.state.running) renderProgress(s.state);
+    probe();
+  }
 
-    // Restore the collapsed state the user last chose.
-    try {
-      var got = await chrome.storage.local.get(C.STORE.HUD_COLLAPSED);
-      if (got && got[C.STORE.HUD_COLLAPSED]) setCollapsed(true);
-    } catch (e) {}
-
-    await probeReady();
-
-    // Already running (e.g. the HUD was re-injected mid-run)?
-    try {
-      var r = await send(C.MSG.GET_STATE);
-      if (r && r.state) renderProgress(r.state);
-    } catch (e) {}
-
-    // Show/hide the API-key nudge and reflect the saved typing mode.
-    try {
-      var s = await chrome.storage.local.get(C.STORE.SETTINGS);
-      var settings = s[C.STORE.SETTINGS] || {};
-      el.nudge.classList.toggle("hidden", !!settings.apiKey);
-      paintMode(settings.entryMode || C.DEFAULT_ENTRY_MODE);
-    } catch (e) {
-      paintMode(C.DEFAULT_ENTRY_MODE);
-    }
-
-    // the portal is a single-page app: re-probe when the URL changes (item/homework nav).
-    var lastUrl = location.href;
-    setInterval(function () {
-      if (location.href !== lastUrl) {
-        lastUrl = location.href;
-        probeReady();
-      }
-    }, 1500);
-  })();
+  // No polling: the portal is a single-page app, so follow its history changes,
+  // and refresh when the student comes back to the panel or the tab.
+  if (window.navigation) {
+    window.navigation.addEventListener("currententrychange", function () { setTimeout(probe, 800); });
+  }
+  $("card").addEventListener("pointerenter", probe);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !running) sync(); });
 
   document.documentElement.appendChild(host);
+  sync();
+  setTimeout(probe, 2000); // the app may render its problem after document_idle
 })();

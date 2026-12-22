@@ -10,10 +10,11 @@
 
   g.__FP__.constants = {
     NAME: "Formula Pal",
-    VERSION: "0.9.3",
+    VERSION: "0.10.0",
 
     OPENROUTER_URL: "https://openrouter.ai/api/v1/chat/completions",
     OPENROUTER_MODELS_URL: "https://openrouter.ai/api/v1/models",
+    OPENROUTER_KEY_URL: "https://openrouter.ai/api/v1/key",
 
     // Primary model first; the rest are fallbacks tried in order on error.
     // All are cheap "flash"/"mini" tier and strong at math.
@@ -23,7 +24,7 @@
       "anthropic/claude-haiku-5.5",
       "google/gemini-2.5-flash-lite"
     ],
-    // Vision-capable model used to read problems from a screenshot.
+    // Vision-capable model used when a problem contains a figure.
     VISION_MODEL: "google/gemini-2.5-flash-lite",
 
     // How answers are typed into MathQuill. "fast" is instant; the others reveal
@@ -47,21 +48,25 @@
     MSG: {
       // content <-> background
       PING: "FP_PING",
-      DIAG: "FP_DIAG",
       LIST_ITEMS: "FP_LIST_ITEMS",
       GOTO: "FP_GOTO",
       SCRAPE: "FP_SCRAPE",
       FILL_GRADE: "FP_FILL_GRADE",
-      SCORE: "FP_SCORE",
-      // popup -> background
+      // panel / popup -> background
       SOLVE_CURRENT: "FP_SOLVE_CURRENT",
       SOLVE_ALL: "FP_SOLVE_ALL",
       STOP: "FP_STOP",
-      GET_STATE: "FP_GET_STATE",
+      STATUS: "FP_STATUS",
+      SET_COLLAPSED: "FP_SET_COLLAPSED",
+      PAGE_PROBLEM: "FP_PAGE_PROBLEM",
       OPEN_OPTIONS: "FP_OPEN_OPTIONS",
-      // background -> popup
+      // background -> panel
       PROGRESS: "FP_PROGRESS"
     },
+
+    // Streaming hint / explain / check replies.
+    TUTOR_PORT: "fp-tutor",
+    PORTAL: "https://student.russianschool.com/*",
 
     // Files injected on demand when the declared content scripts aren't present
     // (e.g. the extension was reloaded while the portal tab was already open).
@@ -74,6 +79,9 @@
     ],
     CONTENT_ISOLATED_FILES: [
       "src/common/constants.js",
+      "src/common/ui.js",
+      "src/common/texmath.js",
+      "src/common/tutor-ui.js",
       "src/content/content.js",
       "src/content/hud.js"
     ],

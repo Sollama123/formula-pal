@@ -41,7 +41,16 @@
     "\u03c0": BS + "pi",
     "\u03b1": BS + "alpha",
     "\u03b2": BS + "beta",
-    "\u03b8": BS + "theta"
+    "\u03b8": BS + "theta",
+    "\u03b3": BS + "gamma",
+    "\u03b4": BS + "delta",
+    "\u0394": BS + "Delta",
+    "\u03bb": BS + "lambda",
+    "\u03bc": BS + "mu",
+    "\u03c3": BS + "sigma",
+    "\u03c6": BS + "phi",
+    "\u03c9": BS + "omega",
+    "\u2061": "" // invisible "apply function"
   };
 
   var NBSP = /\u00a0/g;
@@ -99,6 +108,37 @@
     return base + (subv ? "_{" + subv + "}" : "") + (supv ? "^{" + supv + "}" : "");
   }
 
+  // A plain data table: keep its rows and cells apart.
+  function dataTable(n) {
+    var rows = n.querySelectorAll ? n.querySelectorAll("tr") : [];
+    if (!rows.length) return kids(n);
+    return Array.prototype.map.call(rows, function (tr) {
+      return Array.prototype.map.call(tr.children, function (td) { return conv(td).trim(); }).join(" | ");
+    }).join("; ");
+  }
+
+  // Rows of cells as a LaTeX environment (matrices, piecewise functions).
+  function mtable(n, env) {
+    var rows = Array.prototype.map.call(n.children, function (tr) {
+      return Array.prototype.map.call(tr.children, function (td) { return kids(td).trim(); }).join(" & ");
+    });
+    return BS + "begin{" + env + "} " + rows.join(" " + BS + BS + " ") + " " + BS + "end{" + env + "}";
+  }
+
+  function attr(n, name, fallback) {
+    var v = n.getAttribute ? n.getAttribute(name) : null;
+    return v == null ? fallback : v;
+  }
+
+  // An <mrow> of "{" + table is a piecewise function; other brackets a matrix.
+  function fencedTable(n) {
+    var c = Array.prototype.filter.call(n.childNodes, function (k) { return k.nodeType === 1; });
+    if (c.length < 2 || c.length > 3 || tagOf(c[0]) !== "mo" || tagOf(c[1]) !== "mtable") return null;
+    var open = (c[0].textContent || "").trim();
+    var env = { "{": c.length === 2 ? "cases" : "Bmatrix", "(": "pmatrix", "[": "bmatrix", "|": "vmatrix" }[open];
+    return env ? mtable(c[1], env) : null;
+  }
+
   function conv(n) {
     if (!n) return "";
     if (n.nodeType === 3) return fixText(n.textContent);
@@ -112,15 +152,30 @@
       if (/\bfraction\b/.test(cls)) return fracOf(n);
       if (/\bsqrt\b/.test(cls)) return sqrtOf(n);
       if (/\blogarithm\b/.test(cls)) return logTable(n);
-      return kids(n);
+      return dataTable(n);
     }
 
     switch (t) {
-      case "math": case "mrow": case "mstyle": case "semantics":
+      case "annotation": case "annotation-xml": case "script": case "style": return "";
+      case "mtable": return mtable(n, "matrix");
+      case "mfenced": {
+        var parts = Array.prototype.map.call(n.children, conv);
+        var open = attr(n, "open", "("), close = attr(n, "close", ")");
+        if (n.children.length === 1 && tagOf(n.children[0]) === "mtable") {
+          var env = { "(": "pmatrix", "[": "bmatrix", "|": "vmatrix", "{": close ? "Bmatrix" : "cases" }[open];
+          if (env) return mtable(n.children[0], env);
+        }
+        return open + parts.join(attr(n, "separators", ",").charAt(0)) + close;
+      }
+      case "img": return attr(n, "alt", "") ? " " + attr(n, "alt", "") + " " : "";
+      case "br": return " ";
+      case "mrow": return fencedTable(n) || kids(n);
+      case "math": case "mstyle": case "semantics":
       case "mphantom": case "mpadded": case "menclose":
         return kids(n);
       case "mi": {
         var s = (n.textContent || "").trim();
+        if (OP[s]) return OP[s];
         if (FN[s]) return FN[s];
         if (s.length > 1) return BS + "operatorname{" + s + "}";
         return s;
@@ -148,6 +203,7 @@
       case "sup": return (n.textContent || "").trim() ? "^{" + kids(n) + "}" : "";
       case "sub": return (n.textContent || "").trim() ? "_{" + kids(n) + "}" : "";
       case "output": case "span": case "div": case "p": case "font": case "i": case "b":
+        return kids(n);
       case "td": case "th": case "tr": case "tbody": case "thead":
         return kids(n);
       default:

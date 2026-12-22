@@ -1,12 +1,12 @@
 {
   "name": "formula-pal",
-  "version": "0.9.3",
+  "version": "0.10.0",
   "private": true,
-  "description": "Chrome extension that reads, solves and grades math homework using your own OpenRouter API key.",
+  "description": "Browser extension that gives hints, explains steps and checks math answers using your own OpenRouter API key.",
   "homepage": "https://github.com/Sollama123/formula-pal",
   "license": "MIT",
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test",
     "check": "find extension -name '*.js' -exec node --check {} \\;",
     "package": "bash scripts/package.sh"
   }

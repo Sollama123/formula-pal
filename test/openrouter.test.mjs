@@ -91,23 +91,16 @@ const reply = (message, finish_reason) => ({
   json: async () => ({ choices: [{ message, finish_reason: finish_reason || "stop" }], usage: {} }),
 });
 
+const one = (extra) => ({ settings: { apiKey: "k", model: "m", fallbacks: [], maxTokens: 256, temperature: 0, ...extra } });
+
 test("null content throws a clear error naming finish_reason and the token budget", async () => {
-  mockFetch(() => reply({ content: null, reasoning: "Let me work through this step by step" }, "length"));
-  await assert.rejects(
-    () => OR.chat([{ role: "user", content: "hi" }], { settings: { apiKey: "k", model: "m", fallbacks: [], maxTokens: 8, temperature: 0 } }),
-    (e) => /Empty completion/.test(e.message) &&
-           /finish_reason=length/.test(e.message) &&
-           /max_tokens \(8\)/.test(e.message) &&
-           /reasoning began/.test(e.message)
-  );
+  mockFetch(() => reply({ content: null, reasoning: "Let me work through this" }, "length"));
+  await assert.rejects(() => OR.chat([], one({ maxTokens: 8 })), /Empty reply from m \(finish_reason=length\).*all 8 tokens/);
 });
 
 test("empty / whitespace content is treated as empty, not a valid answer", async () => {
   mockFetch(() => reply({ content: "   " }, "stop"));
-  await assert.rejects(
-    () => OR.chat([{ role: "user", content: "hi" }], { settings: { apiKey: "k", model: "m", fallbacks: [], maxTokens: 256, temperature: 0 } }),
-    /Empty completion/
-  );
+  await assert.rejects(() => OR.chat([], one()), /Empty reply/);
 });
 
 test("an empty primary completion falls through to the next model", async () => {
@@ -119,19 +112,89 @@ test("an empty primary completion falls through to the next model", async () => 
   assert.deepEqual(calls.map((c) => c.model), ["bad", "good"]);
 });
 
-test("testKey never sends a reason-hostile token budget (min 256)", async () => {
-  const calls = mockFetch(() => reply({ content: "ok" }));
-  await OR.testKey("k", { settings: { model: "m", maxTokens: 8 } });
-  assert.ok(calls[0].max_tokens >= 256, "max_tokens was " + calls[0].max_tokens);
-  assert.equal(calls[0].model, "m");
+test("testKey checks the key without paying for a completion", async () => {
+  const calls = mockFetch(() => ({ ok: true, status: 200, json: async () => ({ data: { limit_remaining: 3 } }) }));
+  assert.deepEqual(await OR.testKey("k"), { remaining: 3 });
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /\/api\/v1\/key$/);
 });
 
-test("testKey uses the default chain (never an empty fallback list)", async () => {
-  mockFetch(() => reply({ content: "ok" }));
-  await OR.testKey("k", { settings: { fallbacks: [] } });
-  // Should have inherited DEFAULTS.fallbacks, but the primary alone still answers.
-  assert.ok(OR.DEFAULTS.fallbacks.length > 0, "defaults must carry fallbacks");
-  assert.equal(OR.DEFAULTS.model, globalThis.__FP__.constants.DEFAULT_MODEL);
+const httpFail = (status, message) => ({ ok: false, status, text: async () => JSON.stringify({ error: { message } }) });
+
+test("bad key and no credit stop at the first model with a plain message", async () => {
+  for (const [status, code] of [[401, "auth"], [402, "credit"]]) {
+    const calls = mockFetch(() => httpFail(status, "nope"));
+    await assert.rejects(() => OR.chat([], one({ fallbacks: ["b", "c"] })), (e) => e.code === code);
+    assert.equal(calls.length, 1);
+  }
+});
+
+test("rate limits fall through the chain, then report as rate limiting", async () => {
+  const calls = mockFetch(() => httpFail(429, "slow down"));
+  await assert.rejects(() => OR.chat([], one({ fallbacks: ["b"] })), (e) => e.code === "rate" && /rate limiting/.test(e.message));
+  assert.equal(calls.length, 2);
+});
+
+test("an error message never repeats a key", async () => {
+  mockFetch(() => httpFail(400, "bad header sk-or-v1-abc123"));
+  await assert.rejects(() => OR.chat([], one()), (e) => !e.message.includes("abc123"));
+});
+
+test("a cut-off reply moves to the next model when the whole reply is needed", async () => {
+  const calls = mockFetch((body) => reply({ content: "{" }, body.model === "m" ? "length" : "stop"));
+  const out = await OR.chat([], { ...one({ fallbacks: ["b"] }), wholeReply: true });
+  assert.equal(out.model, "b");
+  assert.equal(calls.length, 2);
+});
+
+function sse(chunks) {
+  const enc = new TextEncoder();
+  const body = new ReadableStream({ start(c) { chunks.forEach((x) => c.enqueue(enc.encode(x))); c.close(); } });
+  return { ok: true, status: 200, body };
+}
+const delta = (content, finish) => "data: " + JSON.stringify({ choices: [{ delta: { content }, finish_reason: finish || null }] }) + "\n\n";
+
+test("streaming survives split lines and keep-alive comments", async () => {
+  const whole = ": OPENROUTER PROCESSING\n\n" + delta("Try ") + delta("factoring.", "stop") + "data: [DONE]\n\n";
+  mockFetch(() => sse([whole.slice(0, 40), whole.slice(40, 61), whole.slice(61)]));
+  const seen = [];
+  const out = await OR.chat([], { ...one(), onDelta: (d) => seen.push(d) });
+  assert.equal(seen.join(""), "Try factoring.");
+  assert.equal(out.truncated, false);
+});
+
+test("a stream that drops is marked cut off; a mid-stream error never switches model", async () => {
+  mockFetch(() => sse([delta("half")]));
+  assert.equal((await OR.chat([], { ...one(), onDelta: () => {} })).truncated, true);
+  const calls = mockFetch(() => sse([delta("half"), 'data: {"error":{"code":502,"message":"gone"}}\n\n']));
+  await assert.rejects(() => OR.chat([], { ...one({ fallbacks: ["b"] }), onDelta: () => {} }), /gone/);
+  assert.equal(calls.length, 1);
+});
+
+const hang = () => (url, opts) => new Promise((_, rej) => opts.signal.addEventListener("abort", () => rej(new Error("aborted"))));
+
+test("a silent model times out", async () => {
+  globalThis.fetch = hang();
+  await assert.rejects(() => OR.chat([], { ...one(), timeoutMs: 10 }), (e) => e.code === "timeout");
+});
+
+test("cancel aborts the request and tries nothing else", async () => {
+  let n = 0;
+  const h = hang();
+  globalThis.fetch = (u, o) => { n++; return h(u, o); };
+  const ctl = new AbortController();
+  setTimeout(() => ctl.abort(), 5);
+  await assert.rejects(() => OR.chat([], { ...one({ fallbacks: ["b"] }), signal: ctl.signal }), (e) => e.code === "aborted");
+  assert.equal(n, 1);
+});
+
+test("LaTeX with single backslashes survives JSON parsing", () => {
+  const raw = String.raw`{"answers":["\frac{1}{2}","x\ne 3","\sqrt{2}","\{1\}\underline{a}"]}`;
+  assert.deepEqual(OR.parseAnswers(raw).answers, ["\\frac{1}{2}", "x\\ne 3", "\\sqrt{2}", "\\{1\\}\\underline{a}"]);
+});
+
+test("braces in prose before the JSON do not break parsing", () => {
+  assert.deepEqual(OR.parseAnswers('The set {1, 2} works.\n{"answers":["1,2"]}').answers, ["1,2"]);
 });
 
 test("reasoning_effort is only sent when explicitly configured", async () => {

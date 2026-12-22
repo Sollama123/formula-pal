@@ -20,6 +20,7 @@
   // other (deleting the wrong pending slot) — after which the real reply is
   // dropped and the call times out. The MAIN world echoes `src` back.
   var SRC = "fp-content";
+  // hud.js shares this isolated world and uses the same bridge.
 
   window.addEventListener("message", function (ev) {
     if (ev.source !== window) return;
@@ -44,18 +45,18 @@
     });
   }
 
+  window.__FP__.callMain = callMain;
+
   chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
+    if (msg.type === C.MSG.PROGRESS) return; // hud.js renders it
     (async function () {
       try {
         switch (msg.type) {
           case C.MSG.PING: return sendResponse({ ok: true, ready: true });
-          case C.MSG.DIAG: return sendResponse({ ok: true, data: await callMain("diag") });
           case C.MSG.SCRAPE: return sendResponse({ ok: true, data: await callMain("scrape") });
           case C.MSG.LIST_ITEMS: return sendResponse({ ok: true, data: await callMain("listItems") });
           case C.MSG.GOTO: return sendResponse({ ok: true, data: await callMain("goto", { index: msg.index }, 20000) });
-          case C.MSG.FILL_GRADE: return sendResponse({ ok: true, data: await callMain("fillGrade", { answers: msg.answers || [], typing: msg.typing || null }, 60000) });
-          case C.MSG.SCORE: return sendResponse({ ok: true, data: await callMain("score") });
-          case C.MSG.PROGRESS: return; // broadcast; the in-page HUD renders it
+          case C.MSG.FILL_GRADE: return sendResponse({ ok: true, data: await callMain("fillGrade", { answers: msg.answers || [], typing: msg.typing || null, expect: msg.expect }, 90000) });
           default: return sendResponse({ ok: false, error: "unknown message: " + msg.type });
         }
       } catch (e) {

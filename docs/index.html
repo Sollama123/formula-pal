@@ -3,294 +3,97 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Install Formula Pal</title>
-<meta name="description" content="Install the Formula Pal browser extension in Chrome, Edge, Brave or Arc in about a minute." />
-<meta name="theme-color" content="#0f1220" />
+<title>Formula Pal: AI math hints, step-by-step help and answer checking</title>
+<meta name="description" content="Free, open-source browser extension for math homework help: hints, step-by-step explanations and answer checking with your own OpenRouter API key. For Chrome, Edge and Brave." />
+<link rel="canonical" href="https://sollama123.github.io/formula-pal/" />
+<meta name="color-scheme" content="light dark" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="Install Formula Pal" />
-<meta property="og:description" content="Three clicks in your browser, then the extension sets itself up. About a minute." />
+<meta property="og:title" content="Formula Pal: hints, explanations and answer checking for math" />
+<meta property="og:description" content="Open-source browser extension that helps you learn the steps, using your own OpenRouter API key." />
 <meta property="og:url" content="https://sollama123.github.io/formula-pal/" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c8cff'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='white' font-family='-apple-system,Segoe UI,sans-serif'%3E%26%238721%3B%3C/text%3E%3C/svg%3E" />
+<meta property="og:image" content="https://sollama123.github.io/formula-pal/img/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232457d6'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='white' font-family='sans-serif'%3E%26%238721%3B%3C/text%3E%3C/svg%3E" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Formula Pal","applicationCategory":"EducationalApplication","operatingSystem":"Chrome, Edge, Brave","description":"Browser extension that gives hints, explains math steps and checks answers using your own OpenRouter API key.","url":"https://sollama123.github.io/formula-pal/","license":"https://github.com/Sollama123/formula-pal/blob/main/LICENSE","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
 <style>
-  :root{
-    --bg:#0f1220; --card:#171b2e; --ink:#eef1ff; --muted:#a7aecb;
-    --accent:#7c8cff; --accent2:#59e0b0; --line:#2a3050;
-  }
-  *{box-sizing:border-box}
-  body{
-    margin:0; background:radial-gradient(900px 500px at 80% -10%,#232a4d 0%,var(--bg) 60%);
-    color:var(--ink);
-    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
-    -webkit-text-size-adjust:100%;
-  }
-  .wrap{max-width:720px; margin:0 auto; padding:44px 20px 80px}
-  header{margin-bottom:26px}
-  .logo{
-    width:52px;height:52px;border-radius:14px;display:grid;place-items:center;
-    background:linear-gradient(145deg,var(--accent),#4d5bd8); font-size:26px;
-    box-shadow:0 10px 30px rgba(124,140,255,.35); margin-bottom:16px;
-  }
-  h1{font-size:clamp(29px,6vw,42px); line-height:1.1; margin:0 0 10px; letter-spacing:-.02em}
-  .sub{color:var(--muted); font-size:18px; margin:0}
-  .meta{display:flex; gap:9px; flex-wrap:wrap; margin-top:16px}
-  .chip{border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--muted);
-    padding:5px 12px; border-radius:999px; font-size:13px}
-  .btn{
-    display:flex; align-items:center; justify-content:center; gap:10px; text-decoration:none;
-    background:linear-gradient(145deg,var(--accent),#5b6ae6); color:#fff; font-weight:650;
-    padding:16px 22px; border-radius:14px; margin:22px 0 10px; font-size:17px;
-    box-shadow:0 12px 30px rgba(124,140,255,.32);
-  }
-  .btn:hover{filter:brightness(1.06)}
-  .btn small{display:block; font-weight:400; font-size:12.5px; opacity:.85; margin-top:2px}
-  .btn .stack{text-align:left}
-  .honest{
-    font-size:14.5px; color:var(--muted); border:1px solid var(--line); border-radius:12px;
-    padding:12px 14px; background:rgba(255,255,255,.02); margin:14px 0 26px;
-  }
-  .honest b{color:#cdd3ee}
-  .step{
-    display:flex; gap:15px; padding:20px 0; border-top:1px solid rgba(255,255,255,.07);
-  }
-  .num{
-    flex:0 0 32px; height:32px; border-radius:10px; display:grid; place-items:center;
-    background:rgba(124,140,255,.16); color:var(--accent); font-weight:700; font-size:15px;
-    margin-top:2px;
-  }
-  .body{min-width:0; flex:1}
-  h2{font-size:18px; margin:0 0 6px; line-height:1.3}
-  p{margin:0 0 10px; color:#cdd3ee}
-  p.small, .small{color:var(--muted); font-size:14px}
-  code, .key{
-    background:#0c0f1d; border:1px solid var(--line); border-radius:7px;
-    padding:2px 7px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13.5px;
-    word-break:break-word;
-  }
-  .urlrow{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:6px 0 4px}
-  .copy{
-    border:1px solid var(--line); background:#0c0f1d; color:var(--ink); border-radius:8px;
-    padding:5px 11px; font-size:12.5px; cursor:pointer; font-family:inherit;
-  }
-  .copy:active{transform:translateY(1px)}
-  .shot{
-    margin:12px 0 6px; border-radius:12px; overflow:hidden;
-    border:1px solid #333a5c; box-shadow:0 12px 30px rgba(0,0,0,.4); background:#fff;
-  }
-  .shot img{display:block; width:100%; height:auto}
-  .shot.dark{background:#0f1220}
-  .shotcap{font-size:12.5px; color:var(--muted); margin:0 0 4px}
-  .pair{display:grid; gap:10px}
-  .note{
-    border-left:3px solid var(--accent2); background:rgba(89,224,176,.07);
-    padding:11px 14px; border-radius:0 10px 10px 0; color:#cfeee2; font-size:14.5px; margin:12px 0 2px;
-  }
-  .warn{
-    border-left:3px solid #ffb86b; background:rgba(255,184,107,.08);
-    padding:11px 14px; border-radius:0 10px 10px 0; color:#ffe3c0; font-size:14.5px; margin:12px 0 2px;
-  }
-  h3{font-size:14px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:36px 0 10px}
-  details{
-    border:1px solid var(--line); border-radius:12px; padding:13px 15px; margin:9px 0;
-    background:rgba(255,255,255,.02);
-  }
-  summary{cursor:pointer; font-weight:600}
-  details p{margin:10px 0 2px; color:#c6cce8; font-size:15px}
-  details ul{margin:8px 0 2px; padding-left:20px} details li{margin:4px 0; color:#c6cce8; font-size:15px}
-  a{color:#aab6ff}
-  footer{margin-top:40px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:18px}
-  .done{text-align:center; color:var(--accent2); font-weight:600; margin-top:6px}
-  .speed{
-    margin:20px 0 8px; border:1px solid var(--line); border-radius:14px;
-    background:rgba(124,140,255,.07); padding:14px 16px;
-  }
-  .speedhead{font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); font-weight:700; margin-bottom:8px}
-  .speed ol{margin:0; padding-left:20px}
-  .speed li{margin:5px 0; color:#dbe0f5; font-size:15px}
-  .speedfoot{margin-top:10px; color:var(--accent2); font-size:14.5px; font-weight:600}
+:root{--bg:#f7f8fa;--card:#fff;--text:#1b1f2a;--muted:#575e70;--line:#d5d9e2;--accent:#2457d6;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1a1e28;--text:#e7eaf2;--muted:#a2a9ba;--line:#30374a;--accent:#8aabff;--on:#0b1430}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:680px;margin:0 auto;padding:40px 20px 64px}
+h1{font-size:clamp(28px,6vw,40px);line-height:1.15;margin:0 0 12px}
+h2{font-size:21px;margin:40px 0 10px}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lead,.muted,figcaption{color:var(--muted)}
+.button{display:inline-block;background:var(--accent);color:var(--on);padding:12px 20px;border-radius:10px;font-weight:650;text-decoration:none;margin:8px 0}
+button{font:inherit;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:2px 10px;cursor:pointer}
+code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:14px}
+li{margin:8px 0}
+figure{margin:16px 0}
+img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
+details{border-top:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer;font-weight:600}
+footer{margin-top:40px;border-top:1px solid var(--line);padding-top:16px;font-size:14px;color:var(--muted)}
 </style>
 </head>
 <body>
-<div class="wrap">
+<main>
+  <h1>Math help that shows you how</h1>
+  <p class="lead">Formula Pal is an open-source browser extension that gives you a hint, explains the steps or checks your own answer. It runs on your own OpenRouter API key: no account with us and no server of ours.</p>
+  <a class="button" href="formula-pal.zip" download>Download formula-pal.zip</a>
+  <p class="muted">For Chrome, Edge, Brave and other Chromium browsers (version 116 or newer). The extension is free; model use is billed by OpenRouter to your credit.</p>
 
-  <header>
-    <div class="logo">∑</div>
-    <h1>Install Formula Pal</h1>
-    <p class="sub">Three clicks in your browser, then the extension sets itself up. About a minute.</p>
-    <div class="meta">
-      <span class="chip">Chrome · Edge · Brave · Arc</span>
-      <span class="chip">No account</span>
-      <span class="chip">Your own API key</span>
-    </div>
-  </header>
+  <figure>
+    <img src="img/panel.png" width="340" height="437" alt="The Formula Pal panel explaining how to simplify 6/8, with Hint, Explain steps and Check my answer buttons" />
+    <figcaption>The panel on the homework page. The reply shown is sample text.</figcaption>
+  </figure>
 
-  <a class="btn" href="formula-pal.zip" download>
-    <span>⬇︎</span>
-    <span class="stack">Download formula-pal.zip
-      <small>53 KB · downloads straight away — no page to hunt through</small>
-    </span>
-  </a>
+  <h2>What it does</h2>
+  <ul>
+    <li><strong>Hint:</strong> the next idea to try, without the answer. Ask again to go one step further.</li>
+    <li><strong>Explain steps:</strong> a worked solution with the reason for each step.</li>
+    <li><strong>Check my answer:</strong> says whether it is right and where it went wrong.</li>
+    <li>Works on the supported school portal, and on any problem you type or paste into the toolbar popup.</li>
+    <li>It can also enter answers on the portal and press Grade. That is your choice each time, and it may break your school's rules.</li>
+  </ul>
 
-  <div class="honest">
-    Chrome only lets you install a free extension from a folder, so there's <b>one switch to flip</b>
-    (called <b>Developer mode</b>). That's it — no store, no account, no sign-up.
-  </div>
+  <h2 id="install">Install</h2>
+  <ol>
+    <li>Download the zip and unzip it. You get a folder that contains <code>manifest.json</code>. Keep the folder.</li>
+    <li>Paste <code id="extUrl">chrome://extensions</code> <button type="button" id="copyBtn">Copy</button> into the address bar (<code>edge://extensions</code> on Edge).</li>
+    <li>Turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong> and choose the folder.</li>
+    <li>A setup page opens. Create a key at <a href="https://openrouter.ai/keys">openrouter.ai/keys</a>, add some credit, paste the key and try the sample problem.</li>
+  </ol>
+  <figure>
+    <img src="img/devmode-on.png" width="2200" height="259" alt="The Extensions page with Developer mode on and the Load unpacked button visible" loading="lazy" />
+  </figure>
 
-  <div class="speed">
-    <div class="speedhead">Speedrun — the whole thing in four lines</div>
-    <ol>
-      <li><b>Download</b> → double-click <code>formula-pal.zip</code> in your Downloads folder.</li>
-      <li><b>Paste</b> <code>chrome://extensions</code> into the address bar, press Enter.</li>
-      <li><b>Turn on Developer mode</b> (top-right) → <b>Load unpacked</b> → pick the <code>formula-pal</code> folder.</li>
-      <li><b>Paste your key</b> into the page that opens by itself → <b>Test &amp; save</b>.</li>
-    </ol>
-    <div class="speedfoot">Done — open your homework and hit “Solve whole homework”.</div>
-  </div>
-
-  <div class="step">
-    <div class="num">1</div>
-    <div class="body">
-      <h2>Unzip the download</h2>
-      <p>Double-click the <code>.zip</code> you just downloaded. You'll get a folder — that's all you need from it.</p>
-      <p class="small">Wherever it is, it contains a file called <code>manifest.json</code>. If you can see that file, you're in the right place.</p>
-    </div>
-  </div>
-
-  <div class="step">
-    <div class="num">2</div>
-    <div class="body">
-      <h2>Open this page in your browser</h2>
-      <p>Paste this into the address bar and press Enter:</p>
-      <div class="urlrow">
-        <span class="key" id="extUrl">chrome://extensions</span>
-        <button class="copy" id="copyBtn" type="button">Copy</button>
-      </div>
-      <p class="small">On Edge use <code>edge://extensions</code>. Brave and Arc also accept the Chrome address.</p>
-    </div>
-  </div>
-
-  <div class="step">
-    <div class="num">3</div>
-    <div class="body">
-      <h2>Flip on <em>Developer mode</em>, then click <em>Load unpacked</em></h2>
-      <p>Developer mode is the toggle in the <strong>top-right corner</strong>. Flipping it makes three buttons appear — you want the left one, <strong>Load unpacked</strong>.</p>
-      <div class="pair">
-        <div>
-          <p class="shotcap">Before — the toggle is off, no buttons:</p>
-          <div class="shot"><img src="img/devmode-off.png" alt="The Extensions page with Developer mode switched off" loading="lazy" /></div>
-        </div>
-        <div>
-          <p class="shotcap">After — toggle on, and “Load unpacked” appears:</p>
-          <div class="shot"><img src="img/devmode-on.png" alt="The Extensions page with Developer mode switched on, showing the Load unpacked button" loading="lazy" /></div>
-        </div>
-      </div>
-      <p>Click <strong>Load unpacked</strong> and choose the folder from step 1.
-      A purple <strong>∑</strong> card called <strong>Formula Pal</strong> appears — that's success.</p>
-      <div class="warn">
-        <strong>If it says the manifest is missing</strong>, you picked the folder <em>above</em> the right one.
-        Go into the folder you picked, find the inner one that has <code>manifest.json</code>, and select that instead.
-      </div>
-    </div>
-  </div>
-
-  <div class="step">
-    <div class="num">4</div>
-    <div class="body">
-      <h2>Paste your API key — the extension shows you where</h2>
-      <p>A <strong>Formula Pal setup page opens by itself</strong> after it loads. It's three boxes:</p>
-      <div class="shot dark"><img src="img/setup-page.jpg" alt="The Formula Pal setup page, with steps to get an API key, paste it, and open the homework portal" loading="lazy" /></div>
-      <ul class="small" style="padding-left:20px">
-        <li>Tap <strong>Open openrouter.ai/keys</strong> → create a key (starts with <code>sk-or-</code>) → copy it.</li>
-        <li>Paste it into box&nbsp;2 → <strong>Test &amp; save</strong>. You should see it go green.</li>
-      </ul>
-      <p class="small">Add a couple of dollars of credit at OpenRouter — that lasts ages. The key is stored only in your browser.</p>
-      <p class="done">✓ That's the whole install. Open your homework and hit “Solve whole homework”.</p>
-      <p class="small" style="margin-top:12px">Optional: click the puzzle-piece icon next to the address bar and pin Formula Pal, so the icon stays visible.</p>
-    </div>
-  </div>
-
-  <div class="speed">
-    <div class="speedhead">Using it afterwards — one line</div>
-    <ol>
-      <li>Open any homework page. A small <b>Formula Pal</b> panel appears on the page.</li>
-      <li>Hit <b>✨ Solve whole homework</b> — or press <b>⌘⇧Y</b> (Ctrl+Shift+Y on Windows).</li>
-      <li>One item only? <b>Solve this item</b>, or <b>⌘⇧E</b>.</li>
-    </ol>
-    <div class="speedfoot">It reads each problem, types the answer, grades it, and retries if it's wrong.</div>
-  </div>
-
-  <h3>Questions people actually ask</h3>
-
-  <details>
-    <summary>Is “Developer mode” safe to turn on?</summary>
-    <p>Yes. It doesn't expose you to anything or open a door to the internet — it just tells Chrome
-    “let me load an extension from a folder I have”, instead of only from Google's store. Nothing else about your
-    browsing changes, and nothing is installed without you choosing the folder yourself.</p>
-    <p class="small">Chrome asks for it because Formula Pal isn't sold through the store. If you ever want to stop it,
-    just remove the extension and flip the switch back off.</p>
-  </details>
-
-  <details>
-    <summary>How do I know it can't just read everything?</summary>
-    <p>The extension declares the one site it needs — your school's math portal — and Chrome shows you exactly that
-    on the card. It can't read your other tabs, and the source is right there in the
-    <a href="https://github.com/Sollama123/formula-pal">repository</a> if you want to check.</p>
-  </details>
-
-  <details>
-    <summary>The Formula Pal panel doesn't show up on the homework page</summary>
-    <p>Reload the page once. Extensions only attach to pages loaded <em>after</em> they're installed.</p>
-  </details>
-
-  <details>
-    <summary>It says “No portal tab found”</summary>
-    <p>Open your homework page first, then click the extension icon.</p>
-  </details>
-
-  <details>
-    <summary>It says “No API key set”</summary>
-    <p>Redo step 4. The key lives only in your browser's local extension storage.</p>
-  </details>
-
-  <details>
-    <summary>Answers are coming back wrong</summary>
-    <p>Open <strong>Advanced settings</strong> on the setup page and switch the primary model — try
-    <code>anthropic/claude-haiku-5.5</code> or <code>google/gemini-2.5-flash-lite</code>.</p>
-  </details>
-
-  <details>
-    <summary>I re-downloaded it and it stopped working</summary>
-    <p>Reload the extension on the Extensions page (the ⟳ icon on its card), then refresh the homework tab.</p>
-  </details>
-
-  <h3>More</h3>
-  <p>
-    <a href="https://github.com/Sollama123/formula-pal/blob/main/docs/INSTALL.md">Text version of this guide</a> ·
-    <a href="https://github.com/Sollama123/formula-pal/blob/main/docs/FAQ.md">FAQ</a> ·
-    <a href="privacy.html">Privacy</a> ·
-    <a href="https://github.com/Sollama123/formula-pal">Source</a>
-  </p>
+  <h2>Questions</h2>
+  <details><summary>Is Developer mode safe?</summary><p>It lets the browser load an extension from a folder instead of the store. Only load folders you trust; the source of this one is public.</p></details>
+  <details><summary>What can the extension read?</summary><p>One homework portal and nothing else. Problems you type into the popup are sent to OpenRouter when you ask for help. See the <a href="privacy.html">privacy policy</a>.</p></details>
+  <details><summary>The panel is missing</summary><p>Reload the homework page once. Extensions only attach to pages loaded after they are installed.</p></details>
+  <details><summary>How do I update?</summary><p>Replace the folder's contents with the new download, press the reload icon on the extension's card, then reload the homework page.</p></details>
+  <details><summary>The explanation looks wrong</summary><p>Models make mistakes. Ask for the steps and check them, or pick another model in Settings.</p></details>
 
   <footer>
+    <a href="https://github.com/Sollama123/formula-pal">Source</a> ·
+    <a href="https://github.com/Sollama123/formula-pal/releases">Releases</a> ·
+    <a href="https://github.com/Sollama123/formula-pal/blob/main/docs/FAQ.md">FAQ</a> ·
+    <a href="privacy.html">Privacy</a><br />
     Formula Pal is an independent project, not affiliated with or endorsed by any school.
-    Automating graded homework may violate your school's academic-integrity policy — use it responsibly.
   </footer>
-</div>
-
+</main>
 <script>
-  var btn = document.getElementById('copyBtn');
-  if (btn) {
-    btn.addEventListener('click', function () {
-      var text = document.getElementById('extUrl').textContent;
-      var done = function () {
-        btn.textContent = 'Copied';
-        setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
-      };
-      var fail = function () { btn.textContent = 'Select it'; };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done).catch(fail);
-      } else { fail(); }
-    });
-  }
+document.getElementById('copyBtn').addEventListener('click', function () {
+  var b = this;
+  navigator.clipboard.writeText(document.getElementById('extUrl').textContent)
+    .then(function () { b.textContent = 'Copied'; }, function () { b.textContent = 'Select it'; });
+});
 </script>
 </body>
 </html>

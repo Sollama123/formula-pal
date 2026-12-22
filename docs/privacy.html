@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Formula Pal — Privacy Policy</title>
+<title>Formula Pal privacy policy</title>
+<link rel="canonical" href="https://sollama123.github.io/formula-pal/privacy.html" />
 <meta name="description" content="Privacy policy for the Formula Pal browser extension." />
 <meta name="theme-color" content="#0f1220" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c8cff'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='white' font-family='-apple-system,Segoe UI,sans-serif'%3E%26%238721%3B%3C/text%3E%3C/svg%3E" />
@@ -31,41 +32,33 @@
 <div class="wrap">
   <div class="logo">∑</div>
   <h1>Privacy Policy — Formula Pal</h1>
-  <p class="sub">Last updated: 15 December 2026 · Applies to the Formula Pal browser extension and this website.</p>
+  <p class="sub">Last updated: 21 December 2026 · Applies to the Formula Pal browser extension and this website.</p>
 
   <div class="card">
-    <strong>The short version:</strong> Formula Pal has no server and no account. It runs entirely in your browser.
-    The only thing it ever sends anywhere is the text of the math problem you ask it to solve, and it sends that
-    straight to the AI provider <em>you</em> configured, using <em>your own</em> API key. Nothing is sent to the developer.
+    <strong>The short version:</strong> Formula Pal has no server and no account. When you ask for help, the problem goes from your
+    browser straight to OpenRouter, using <em>your own</em> API key. Nothing is sent to the developer.
   </div>
 
   <h2>What Formula Pal stores</h2>
   <ul>
-    <li><strong>Your OpenRouter API key</strong> — saved in your browser's extension storage (Chrome's <code>chrome.storage.local</code>). It never leaves your device except as the authorization header on requests to OpenRouter, the provider you chose.</li>
-    <li><strong>Your settings</strong> — the model you picked, your typing-mode preference, and similar options. Also local to your browser.</li>
-  </ul>
-  <p>There is no Formula Pal account and no Formula Pal server. The developer cannot see your key, your settings, or your homework.</p>
-
-  <h2>What Formula Pal sends, and to whom</h2>
-  <ul>
-    <li><strong>To OpenRouter (and whichever AI model you selected):</strong> the text of the problem on the page you asked it to solve — plus a small instruction prompt and, if you enable the screenshot fallback, an image of that problem. This is necessary for the model to return an answer. OpenRouter's own privacy policy governs what happens to that data after it arrives.</li>
-    <li><strong>To the developer: nothing.</strong> No telemetry, no analytics, no error reporting, no "phone home".</li>
+    <li><strong>Your OpenRouter API key and settings</strong>, in the browser's local extension storage. The key is sent only to OpenRouter, as the authorization header. Web pages and the extension's page scripts cannot read it.</li>
+    <li><strong>The last problem typed into the popup</strong>, kept in memory until the browser closes.</li>
   </ul>
 
-  <h2>What Formula Pal does not do</h2>
+  <h2>What is sent to OpenRouter and the model you selected</h2>
   <ul>
-    <li>It does not read pages other than the homework site you use it on.</li>
-    <li>It does not collect, sell, or share personal information.</li>
-    <li>It does not track your browsing, and it contains no advertising or analytics code.</li>
-    <li>It does not use remote code — every line of JavaScript it runs is included in the extension package.</li>
+    <li>When you press Hint, Explain steps or Check my answer, or ask for answers to be entered: the problem text, any figure that is part of the problem (unless you turn that off), your answer when checking, and earlier hints.</li>
+    <li>When the problem comes from the homework page, it is read only at that moment. No screenshots of your tab are taken.</li>
+    <li>The settings page downloads OpenRouter's public model list, and testing a key sends the key to OpenRouter.</li>
+    <li>OpenRouter's and the model provider's own privacy policies apply to what they receive.</li>
   </ul>
+  <p>There is no telemetry, analytics, advertising or remote code.</p>
 
-  <h2>Permissions, and why each is needed</h2>
+  <h2>Permissions</h2>
   <ul>
-    <li><code>storage</code> — to keep your API key and preferences on your own machine.</li>
-    <li><code>tabs</code> — to find the open homework tab and read the problem that is currently on screen.</li>
-    <li><code>scripting</code> — to place the floating helper panel on the homework page.</li>
-    <li>Access to your homework site and to <code>openrouter.ai</code> — the site it reads problems from, and the AI service it sends them to.</li>
+    <li><code>storage</code>: keep your key and preferences.</li>
+    <li><code>scripting</code>: put the panel on a homework page that was already open when you installed or reloaded the extension.</li>
+    <li>Access to the supported homework portal and to <code>openrouter.ai</code>. The extension cannot read other sites.</li>
   </ul>
 
   <h2>Children's privacy</h2>
